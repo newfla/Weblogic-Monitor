@@ -54,7 +54,7 @@ export default function BridgeList({ host, user, password }) {
         </button>
       </header>
 
-      <PieChart servers={bridges} />
+      <PieChart servers={bridges} label="bridge" />
 
       {error && <div className="error">{error}</div>}
 
@@ -89,7 +89,7 @@ export default function BridgeList({ host, user, password }) {
             {sortedBridges.map((b) => (
               <tr key={b.name}>
                 <td>{b.name}</td>
-                <td>{b.server}</td>
+                <td>{b.server.replace(/^@/, '')}</td>
                 <td>
                   <span className={`badge badge-${b.state.toLowerCase()}`}>
                     {b.state}

@@ -1,4 +1,4 @@
-export default function PieChart({ servers }) {
+export default function PieChart({ servers, label = 'server' }) {
   // Raggruppa per stato
   const counts = {}
   for (const s of servers) {
@@ -9,7 +9,7 @@ export default function PieChart({ servers }) {
   if (total === 0) {
     return (
       <div className="pie-chart-container">
-        <div className="pie-chart-empty">Nessun server da visualizzare</div>
+        <div className="pie-chart-empty">Nessun {label} da visualizzare</div>
       </div>
     )
   }
@@ -93,7 +93,7 @@ export default function PieChart({ servers }) {
             fontSize="11"
             fill="#6b7280"
           >
-            server
+            {label}
           </text>
         </svg>
 
