@@ -158,3 +158,72 @@ pub async fn get_servers(
 
     Ok(servers)
 }
+
+/// Information about a WebLogic messaging bridge.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BridgeInfo {
+    pub name: String,
+    pub server: String,
+    pub state: String,
+}
+
+/// Retrieve the list of messaging bridges and their states from WebLogic.
+/// Endpoint: /management/weblogic/latest/domainRuntime/messagingBridgeRuntimes
+#[command]
+pub async fn get_bridges(
+    host: String,
+    user: String,
+    password: String,
+) -> CommandResult<Vec<BridgeInfo>> {
+    let response = weblogic_get(
+        &host,
+        &user,
+        &password,
+        "/management/weblogic/latest/domainRuntime/messagingBridgeRuntimes",
+    )
+    .await?;
+
+    let status = response.status();
+    if !status.is_success() {
+        return Err(format!(
+            "Impossibile ottenere i bridge: HTTP {}",
+            status.as_u16()
+        ));
+    }
+
+    let body: serde_json::Value = response
+        .json()
+        .await
+        .map_err(|e| format!("Errore parsing risposta JSON: {}", e))?;
+
+    let items = body
+        .pointer("/items")
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| "Risposta WebLogic non contiene 'items'".to_string())?;
+
+    let mut bridges: Vec<BridgeInfo> = Vec::new();
+
+    for item in items {
+        let name = item
+            .pointer("/name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("sconosciuto")
+            .to_string();
+
+        let state = item
+            .pointer("/state")
+            .and_then(|v| v.as_str())
+            .unwrap_or("UNKNOWN")
+            .to_string();
+
+        let server = item
+            .pointer("/server")
+            .and_then(|v| v.as_str())
+            .unwrap_or("sconosciuto")
+            .to_string();
+
+        bridges.push(BridgeInfo { name, server, state });
+    }
+
+    Ok(bridges)
+}

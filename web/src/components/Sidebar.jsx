@@ -1,5 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 
+const MIN_SIDEBAR_WIDTH = 200
+const MAX_SIDEBAR_WIDTH = 500
+const COLLAPSED_SIDEBAR_WIDTH = 64
+
 export default function Sidebar({
   user,
   host,
@@ -8,6 +12,8 @@ export default function Sidebar({
   width,
   onToggle,
   onResize,
+  activeView,
+  onViewChange,
 }) {
   const [isResizing, setIsResizing] = useState(false)
   const handleRef = useRef(null)
@@ -16,7 +22,8 @@ export default function Sidebar({
     if (!isResizing) return
 
     const handleMouseMove = (e) => {
-      const newWidth = width + (e.clientX - handleRef.current.getBoundingClientRect().left)
+      const rect = handleRef.current.getBoundingClientRect()
+      const newWidth = width + (e.clientX - rect.left)
       const clamped = Math.min(Math.max(newWidth, MIN_SIDEBAR_WIDTH), MAX_SIDEBAR_WIDTH)
       onResize(clamped)
     }
@@ -67,9 +74,29 @@ export default function Sidebar({
         <nav>
           <ul>
             <li>
-              <a href="#" className="nav-link active">
+              <a
+                href="#"
+                className={`nav-link ${activeView === 'servers' ? 'active' : ''}`}
+                onClick={(e) => {
+                  e.preventDefault()
+                  onViewChange('servers')
+                }}
+              >
                 {!collapsed && 'Stato Server'}
                 {collapsed && 'S'}
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                className={`nav-link ${activeView === 'bridges' ? 'active' : ''}`}
+                onClick={(e) => {
+                  e.preventDefault()
+                  onViewChange('bridges')
+                }}
+              >
+                {!collapsed && 'Stato Bridge'}
+                {collapsed && 'B'}
               </a>
             </li>
           </ul>
@@ -95,7 +122,3 @@ export default function Sidebar({
     </aside>
   )
 }
-
-const MIN_SIDEBAR_WIDTH = 200
-const MAX_SIDEBAR_WIDTH = 500
-const COLLAPSED_SIDEBAR_WIDTH = 64

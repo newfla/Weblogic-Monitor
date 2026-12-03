@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core'
 import Login from './components/Login'
 import Sidebar from './components/Sidebar'
 import ServerList from './components/ServerList'
+import BridgeList from './components/BridgeList'
 
 const DEFAULT_SIDEBAR_WIDTH = 260
 const MIN_SIDEBAR_WIDTH = 200
@@ -16,6 +17,7 @@ function App() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH)
+  const [activeView, setActiveView] = useState('servers')
 
   const handleLogin = async (host, user, password) => {
     try {
@@ -44,6 +46,10 @@ function App() {
     setSidebarCollapsed((prev) => !prev)
   }
 
+  const handleViewChange = (view) => {
+    setActiveView(view)
+  }
+
   const handleSidebarResize = (width) => {
     setSidebarCollapsed(false)
     setSidebarWidth(width)
@@ -67,13 +73,23 @@ function App() {
             width={effectiveSidebarWidth}
             onToggle={toggleSidebar}
             onResize={handleSidebarResize}
+            activeView={activeView}
+            onViewChange={handleViewChange}
           />
           <div className="content">
-            <ServerList
-              host={currentHost}
-              user={currentUser}
-              password={currentPassword}
-            />
+{activeView === 'servers' ? (
+              <ServerList
+                host={currentHost}
+                user={currentUser}
+                password={currentPassword}
+              />
+            ) : (
+              <BridgeList
+                host={currentHost}
+                user={currentUser}
+                password={currentPassword}
+              />
+            )}
           </div>
         </div>
       )}

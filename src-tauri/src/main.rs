@@ -2,11 +2,11 @@
 
 mod commands;
 
-use commands::{login, get_servers};
+use commands::{login, get_servers, get_bridges};
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![login, get_servers])
+        .invoke_handler(tauri::generate_handler![login, get_servers, get_bridges])
         .run(tauri::generate_context!())
         .expect("errore durante l'avvio di Tauri");
 }
