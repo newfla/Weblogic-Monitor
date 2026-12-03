@@ -19,7 +19,6 @@ const serversLoading = document.getElementById('servers-loading')
 const serversError = document.getElementById('servers-error')
 const serversTableBody = document.querySelector('#servers-table tbody')
 const hostInput = document.getElementById('host')
-const portInput = document.getElementById('port')
 const userInput = document.getElementById('user')
 const passwordInput = document.getElementById('password')
 
@@ -42,11 +41,10 @@ loginForm.addEventListener('submit', async (e) => {
   loginBtn.textContent = 'Connessione in corso...'
 
   const host = hostInput.value.trim()
-  const port = portInput.value.trim()
   const user = userInput.value.trim()
   const password = passwordInput.value
 
-  const fullHost = port ? `${host}:${port}` : host
+  const fullHost = host
 
   try {
     const result = await invoke('login', {
