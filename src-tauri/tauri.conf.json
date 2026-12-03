@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "identifier": "com.example.weblogic-monitor",
   "build": {
-    "frontendDist": "../web",
+    "frontendDist": "../web/dist",
     "devUrl": "http://localhost:1420"
   },
   "app": {

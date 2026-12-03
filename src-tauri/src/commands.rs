@@ -49,21 +49,37 @@ async fn weblogic_get(
 }
 
 /// Test authentication against WebLogic Admin Server.
-/// Calls the domainRuntime endpoint and returns Ok("ok") on success.
+/// Tries domainRuntime, then serverRuntime as fallback.
 #[command]
 pub async fn login(host: String, user: String, password: String) -> CommandResult<String> {
-    // Try the domain runtime endpoint to validate credentials.
-    let response = weblogic_get(&host, &user, &password, "/management/weblogic/latest/domainRuntime")
-        .await?;
+    let endpoints = [
+        "/management/weblogic/latest/domainRuntime",
+        "/management/weblogic/latest/serverRuntime",
+    ];
 
-    let status = response.status();
-    if status.is_success() {
-        Ok("ok".to_string())
-    } else if status == reqwest::StatusCode::UNAUTHORIZED {
-        Err("Credenziali non valide".to_string())
-    } else {
-        Err(format!("WebLogic ha risposto con errore HTTP {}", status.as_u16()))
+    for path in endpoints {
+        eprintln!("[weblogic-monitor] trying login endpoint: {}://{}{}", if host.contains("https") { "https" } else { "http" }, host, path);
+
+        match weblogic_get(&host, &user, &password, path).await {
+            Ok(response) => {
+                let status = response.status();
+                eprintln!("[weblogic-monitor] login endpoint {} returned HTTP {}", path, status.as_u16());
+                if status.is_success() {
+                    return Ok("ok".to_string());
+                } else if status == reqwest::StatusCode::UNAUTHORIZED {
+                    return Err("Credenziali non valide".to_string());
+                } else {
+                    return Err(format!("WebLogic ha risposto con errore HTTP {} su {}", status.as_u16(), path));
+                }
+            }
+            Err(e) => {
+                eprintln!("[weblogic-monitor] login endpoint {} failed: {}", path, e);
+                // continue to next endpoint
+            }
+        }
     }
+
+    Err("Impossibile contattare WebLogic su nessuno degli endpoint disponibili".to_string())
 }
 
 /// Retrieve the list of servers and their states from WebLogic.

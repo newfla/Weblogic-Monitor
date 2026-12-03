@@ -2,4 +2,6 @@
 /.cargo
 **/*.rs.bak
 .DS_Store
+web/node_modules
+dist
 web/icons/*.png
