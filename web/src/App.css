@@ -123,6 +123,60 @@ button {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.hamburger {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 56px;
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  font-size: 20px;
+  cursor: pointer;
+  border-bottom: 1px solid #334155;
+}
+
+.hamburger:hover {
+  background: #334155;
+  color: #ffffff;
+}
+
+.sidebar-content {
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.sidebar.collapsed-text .sidebar-content {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  height: 0;
+}
+
+.resize-handle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: transparent;
+  cursor: ew-resize;
+  z-index: 10;
+}
+
+.resize-handle.is-resizing {
+  background: #3b82f6;
+}
+
+.resize-handle:hover {
+  background: rgba(59, 130, 246, 0.3);
 }
 
 .brand {
@@ -165,6 +219,23 @@ nav li {
 .nav-link.active {
   background: #3b82f6;
   color: #ffffff;
+}
+
+.sidebar.collapsed-text .nav-link {
+  justify-content: center;
+  padding: 12px 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sidebar.collapsed-text .brand {
+  padding: 16px 0;
+  font-size: 0;
+  text-align: center;
+}
+
+.sidebar.collapsed-text .nav-link.active {
+  background: #334155;
 }
 
 .user-info {
