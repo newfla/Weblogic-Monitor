@@ -23,71 +23,72 @@ export default function PieChart({ servers }) {
     UNKNOWN: '#94a3b8',
   }
 
-  // Calcola angoli per il grafico a torta SVG
-  let startAngle = 0
+  const radius = 80
+  const circumference = 2 * Math.PI * radius // ~502.65
+  const center = 100
+
+  // Parti dall'alto (-90 gradi in SVG)
+  const startOffset = -circumference / 4
+
   const slices = states.map(([state, count]) => {
-    const sliceAngle = (count / total) * 360
-    const endAngle = startAngle + sliceAngle
-
-    // Calcola coordinate per l'arco SVG
-    const radStart = (startAngle * Math.PI) / 180
-    const radEnd = (endAngle * Math.PI) / 180
-
-    const x1 = 100 + 80 * Math.cos(radStart)
-    const y1 = 100 + 80 * Math.sin(radStart)
-    const x2 = 100 + 80 * Math.cos(radEnd)
-    const y2 = 100 + 80 * Math.sin(radEnd)
-
-    const largeArcFlag = sliceAngle > 180 ? 1 : 0
-
-    const pathData = [
-      'M 100 100',
-      `L ${x1} ${y1}`,
-      `A 80 80 0 ${largeArcFlag} 1 ${x2} ${y2}`,
-      'Z',
-    ].join(' ')
-
-    startAngle = endAngle
+    const percent = ((count / total) * 100).toFixed(0)
+    const dasharray = `${((count / total) * circumference).toFixed(2)}, ${circumference.toFixed(2)}`
 
     return {
       state,
       count,
-      percent: ((count / total) * 100).toFixed(0),
+      percent,
       color: colors[state] || '#94a3b8',
-      pathData,
+      dasharray,
     }
   })
-
-  // Ruota di -90 gradi per partire dall'alto
-  // (SVG parte da destra, noi vogliamo partire dall'alto)
 
   return (
     <div className="pie-chart-container">
       <h3 className="pie-chart-title">Stato Server</h3>
       <div className="pie-chart-wrapper">
         <svg className="pie-chart" viewBox="0 0 200 200">
+          {/* Anello di fondo (tutti gli stati spenti) */}
+          <circle
+            cx={center}
+            cy={center}
+            r={radius}
+            fill="none"
+            stroke="#e5e7eb"
+            strokeWidth="16"
+            strokeLinecap="round"
+          />
+          {/* Fette colorate */}
           {slices.map((slice, i) => (
-            <path
+            <circle
               key={i}
-              d={slice.pathData}
-              fill={slice.color}
-              className="pie-slice"
+              cx={center}
+              cy={center}
+              r={radius}
+              fill="none"
+              stroke={slice.color}
+              strokeWidth="16"
+              strokeLinecap="round"
+              strokeDasharray={slice.dasharray}
+              strokeDashoffset={startOffset}
+              transform={`rotate(-90 ${center} ${center})`}
             />
           ))}
-          <circle cx="100" cy="100" r="40" fill="#ffffff" className="pie-center" />
+          {/* Cerchio bianco al centro per effetto ciambella */}
+          <circle cx={center} cy={center} r="40" fill="#ffffff" className="pie-center" />
           <text
-            x="100"
-            y="105"
+            x={center}
+            y={center + 5}
             textAnchor="middle"
-            fontSize="14"
+            fontSize="16"
             fontWeight="bold"
             fill="#1a1a1a"
           >
             {total}
           </text>
           <text
-            x="100"
-            y="122"
+            x={center}
+            y={center + 22}
             textAnchor="middle"
             fontSize="11"
             fill="#6b7280"
