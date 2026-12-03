@@ -149,6 +149,7 @@ button {
 .sidebar-content {
   display: flex;
   flex-direction: column;
+  flex: 1;
   transition: opacity 0.2s ease, visibility 0.2s ease;
 }
 
@@ -243,6 +244,7 @@ nav li {
   color: #94a3b8;
   border-top: 1px solid #334155;
   word-break: break-all;
+  margin-top: auto;
 }
 
 .logout-btn {
@@ -252,6 +254,7 @@ nav li {
   background: transparent;
   color: #94a3b8;
   border: 1px solid #334155;
+  margin-top: auto;
 }
 
 .logout-btn:hover {
