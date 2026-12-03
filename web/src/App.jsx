@@ -68,10 +68,7 @@ function App() {
             onToggle={toggleSidebar}
             onResize={handleSidebarResize}
           />
-          <div
-            className="content"
-            style={{ marginLeft: effectiveSidebarWidth }}
-          >
+          <div className="content">
             <ServerList
               host={currentHost}
               user={currentUser}
