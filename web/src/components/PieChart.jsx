@@ -1,4 +1,4 @@
-export default function PieChart({ servers, label = 'server' }) {
+export default function PieChart({ servers, label = 'server', title = 'Stato Server' }) {
   // Raggruppa per stato
   const counts = {}
   for (const s of servers) {
@@ -17,6 +17,7 @@ export default function PieChart({ servers, label = 'server' }) {
   const states = Object.entries(counts)
   const colors = {
     RUNNING: '#10b981',
+    ACTIVE: '#10b981',
     SHUTDOWN: '#ef4444',
     STARTING: '#f59e0b',
     STOPPING: '#f59e0b',
@@ -45,7 +46,7 @@ export default function PieChart({ servers, label = 'server' }) {
 
   return (
     <div className="pie-chart-container">
-      <h3 className="pie-chart-title">Stato Server</h3>
+      <h3 className="pie-chart-title">{title}</h3>
       <div className="pie-chart-wrapper">
         <svg className="pie-chart" viewBox="0 0 200 200">
           {/* Anello di fondo (tutti gli stati spenti) */}
