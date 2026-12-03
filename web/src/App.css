@@ -272,7 +272,7 @@ nav li {
 /* ---------- Servers view ---------- */
 .servers-view {
   flex: 1;
-  padding: 24px;
+  padding: 16px;
   overflow-y: auto;
 }
 
@@ -315,8 +315,8 @@ nav li {
 .pie-chart-container {
   background: #ffffff;
   border-radius: 8px;
-  padding: 24px;
-  margin-bottom: 24px;
+  padding: 16px;
+  margin-bottom: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   flex-shrink: 0;
 }
@@ -331,7 +331,7 @@ nav li {
 .pie-chart-wrapper {
   display: flex;
   align-items: flex-start;
-  gap: 32px;
+  gap: 24px;
   width: 100%;
   flex-wrap: wrap;
 }
