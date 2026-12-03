@@ -461,3 +461,66 @@ table tr:hover {
   background: #e5e7eb;
   color: #374151;
 }
+
+/* ---------- JMS Queues view ---------- */
+.queue-summary {
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+
+.queue-row.clickable {
+  cursor: pointer;
+}
+
+.queue-row.clickable:hover {
+  background: #f8fafc;
+}
+
+.message-id {
+  font-family: monospace;
+  font-size: 12px;
+  color: #1e40af;
+  word-break: break-all;
+}
+
+.message-accordion {
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  margin-top: 4px;
+}
+
+.message-accordion summary {
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+  list-style: none;
+}
+
+.message-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.message-accordion summary::after {
+  content: ' ▶';
+  font-size: 10px;
+  color: #6b7280;
+}
+
+.message-accordion[open] summary::after {
+  content: ' ▼';
+}
+
+.message-body {
+  padding: 12px;
+  font-family: monospace;
+  font-size: 12px;
+  color: #374151;
+  background: #f8fafc;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-top: 1px solid #e2e8f0;
+  margin: 0;
+}

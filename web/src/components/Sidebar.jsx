@@ -99,6 +99,19 @@ export default function Sidebar({
                 {collapsed && 'B'}
               </a>
             </li>
+            <li>
+              <a
+                href="#"
+                className={`nav-link ${activeView === 'jmsQueues' ? 'active' : ''}`}
+                onClick={(e) => {
+                  e.preventDefault()
+                  onViewChange('jmsQueues')
+                }}
+              >
+                {!collapsed && 'Stato Code JMS'}
+                {collapsed && 'J'}
+              </a>
+            </li>
           </ul>
         </nav>
         {!collapsed && (

@@ -321,3 +321,262 @@ pub async fn get_bridges(
 
     Ok(all_bridges)
 }
+
+/// Information about a JMS queue.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct JmsQueueInfo {
+    pub name: String,
+    pub server: String,
+    pub messages_count: u32,
+}
+
+/// Information about a single JMS message.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct JmsMessageInfo {
+    pub jms_message_id: String,
+    pub body: Option<String>,
+    pub error: Option<String>,
+}
+
+/// Make an authenticated POST request to a WebLogic REST endpoint.
+async fn weblogic_post(
+    host: &str,
+    user: &str,
+    password: &str,
+    path: &str,
+    json_body: Option<serde_json::Value>,
+) -> CommandResult<reqwest::Response> {
+    let client = reqwest::Client::builder()
+        .danger_accept_invalid_certs(true)
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| format!("Errore creazione client HTTP: {}", e))?;
+
+    let url = if host.starts_with("http://") || host.starts_with("https://") {
+        format!("{}{}", host, path)
+    } else {
+        format!("http://{}{}", host, path)
+    };
+
+    let mut request = client
+        .post(&url)
+        .header(AUTHORIZATION, basic_auth_header(user, password))
+        .header(ACCEPT, "application/json")
+        .header("Content-Type", "application/json");
+
+    if let Some(body) = json_body {
+        request = request.json(&body);
+    }
+
+    let response = request
+        .send()
+        .await
+        .map_err(|e| format!("Errore di connessione a WebLogic: {}", e))?;
+
+    Ok(response)
+}
+
+/// Retrieve the list of JMS queues and their unconsumed message counts.
+/// Endpoint: /management/weblogic/latest/domainRuntime/JMSRuntime/JMSDestinations
+#[command]
+pub async fn get_jms_queues(
+    host: String,
+    user: String,
+    password: String,
+) -> CommandResult<Vec<JmsQueueInfo>> {
+    let response = weblogic_get(
+        &host,
+        &user,
+        &password,
+        "/management/weblogic/latest/domainRuntime/JMSRuntime/JMSDestinations",
+    )
+    .await
+    .map_err(|e| format!("Impossibile contattare WebLogic per le code JMS: {}", e))?;
+
+    if !response.status().is_success() {
+        return Err(format!(
+            "Impossibile ottenere le code JMS: HTTP {}",
+            response.status().as_u16()
+        ));
+    }
+
+    let body: serde_json::Value = response
+        .json()
+        .await
+        .map_err(|e| format!("Errore parsing risposta code JMS: {}", e))?;
+
+    let items = body
+        .pointer("/items")
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| "Risposta WebLogic non contiene 'items'".to_string())?;
+
+    let mut queues: Vec<JmsQueueInfo> = Vec::new();
+
+    for item in items {
+        // Cerca solo le code (type Queue), non i topic.
+        let destination_type = item
+            .pointer("/destinationType")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+
+        if destination_type != "Queue" {
+            continue;
+        }
+
+        let name = item
+            .pointer("/name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("sconosciuto")
+            .to_string();
+
+        let server = item
+            .pointer("/server")
+            .and_then(|v| v.as_str())
+            .unwrap_or("sconosciuto")
+            .to_string();
+
+        // messagesCurrentCount è il campo tipico di WebLogic per messaggi non consumati.
+        let messages_count = item
+            .pointer("/messagesCurrentCount")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0) as u32;
+
+        queues.push(JmsQueueInfo {
+            name,
+            server,
+            messages_count,
+        });
+    }
+
+    Ok(queues)
+}
+
+/// Retrieve the list of unconsumed messages for a specific JMS queue.
+/// Uses the getJMSMessages operation exposed by WebLogic REST.
+#[command]
+pub async fn get_jms_messages(
+    host: String,
+    user: String,
+    password: String,
+    queue_name: String,
+    server_name: String,
+) -> CommandResult<Vec<JmsMessageInfo>> {
+    // Prima recupera gli ID dei messaggi tramite getJMSMessages.
+    let get_messages_path = format!(
+        "/management/weblogic/latest/domainRuntime/JMSRuntime/JMSDestinations/{}/operations/getJMSMessages",
+        queue_name
+    );
+
+    eprintln!("[weblogic-monitor] get_jms_messages: {}", get_messages_path);
+
+    let response = weblogic_post(
+        &host,
+        &user,
+        &password,
+        &get_messages_path,
+        Some(serde_json::json!({"arguments": [server_name]})),
+    )
+    .await?;
+
+    if !response.status().is_success() {
+        return Err(format!(
+            "Impossibile ottenere messaggi per coda {}: HTTP {}",
+            queue_name,
+            response.status().as_u16()
+        ));
+    }
+
+    let body: serde_json::Value = response
+        .json()
+        .await
+        .map_err(|e| format!("Errore parsing messaggi coda {}: {}", queue_name, e))?;
+
+    // La risposta contiene tipicamente un array di JMSMessageID sotto "return" o "items".
+    let message_ids = body
+        .pointer("/return")
+        .and_then(|v| v.as_array())
+        .or_else(|| body.pointer("/items").and_then(|v| v.as_array()))
+        .ok_or_else(|| "Risposta getJMSMessages non contiene elenco messaggi".to_string())?;
+
+    let mut messages: Vec<JmsMessageInfo> = Vec::new();
+
+    for id_value in message_ids {
+        let jms_message_id = id_value
+            .as_str()
+            .or_else(|| id_value.pointer("/JMSMessageID").and_then(|v| v.as_str()))
+            .unwrap_or("sconosciuto")
+            .to_string();
+
+        // Per ogni messaggio, prova a leggere il corpo con getJmsTextMessage.
+        let body_result = get_jms_text_message(
+            &host,
+            &user,
+            &password,
+            &queue_name,
+            &server_name,
+            &jms_message_id,
+        )
+        .await;
+
+        match body_result {
+            Ok(text) => messages.push(JmsMessageInfo {
+                jms_message_id,
+                body: Some(text),
+                error: None,
+            }),
+            Err(e) => messages.push(JmsMessageInfo {
+                jms_message_id,
+                body: None,
+                error: Some(e),
+            }),
+        }
+    }
+
+    Ok(messages)
+}
+
+/// Read the text body of a single JMS message via getJmsTextMessage operation.
+async fn get_jms_text_message(
+    host: &str,
+    user: &str,
+    password: &str,
+    queue_name: &str,
+    server_name: &str,
+    jms_message_id: &str,
+) -> CommandResult<String> {
+    let path = format!(
+        "/management/weblogic/latest/domainRuntime/JMSRuntime/JMSDestinations/{}/operations/getJmsTextMessage",
+        queue_name
+    );
+
+    let response = weblogic_post(
+        host,
+        user,
+        password,
+        &path,
+        Some(serde_json::json!({
+            "arguments": [server_name, jms_message_id]
+        })),
+    )
+    .await?;
+
+    if !response.status().is_success() {
+        return Err(format!(
+            "getJmsTextMessage HTTP {} per messaggio {}",
+            response.status().as_u16(),
+            jms_message_id
+        ));
+    }
+
+    let body: serde_json::Value = response
+        .json()
+        .await
+        .map_err(|e| format!("Errore parsing corpo messaggio: {}", e))?;
+
+    // Il corpo testuale è tipicamente sotto "return" o direttamente come stringa.
+    body.pointer("/return")
+        .and_then(|v| v.as_str())
+        .or_else(|| body.as_str())
+        .map(|s| s.to_string())
+        .ok_or_else(|| "getJmsTextMessage non ha restituito un corpo testuale".to_string())
+}

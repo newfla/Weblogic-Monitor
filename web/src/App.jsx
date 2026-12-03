@@ -4,6 +4,7 @@ import Login from './components/Login'
 import Sidebar from './components/Sidebar'
 import ServerList from './components/ServerList'
 import BridgeList from './components/BridgeList'
+import JmsQueuesView from './components/JmsQueuesView'
 
 const DEFAULT_SIDEBAR_WIDTH = 260
 const MIN_SIDEBAR_WIDTH = 200
@@ -59,6 +60,33 @@ function App() {
     ? COLLAPSED_SIDEBAR_WIDTH
     : sidebarWidth
 
+  let content
+  if (activeView === 'servers') {
+    content = (
+      <ServerList
+        host={currentHost}
+        user={currentUser}
+        password={currentPassword}
+      />
+    )
+  } else if (activeView === 'bridges') {
+    content = (
+      <BridgeList
+        host={currentHost}
+        user={currentUser}
+        password={currentPassword}
+      />
+    )
+  } else {
+    content = (
+      <JmsQueuesView
+        host={currentHost}
+        user={currentUser}
+        password={currentPassword}
+      />
+    )
+  }
+
   return (
     <div className="app">
       {!isLoggedIn ? (
@@ -76,21 +104,7 @@ function App() {
             activeView={activeView}
             onViewChange={handleViewChange}
           />
-          <div className="content">
-{activeView === 'servers' ? (
-              <ServerList
-                host={currentHost}
-                user={currentUser}
-                password={currentPassword}
-              />
-            ) : (
-              <BridgeList
-                host={currentHost}
-                user={currentUser}
-                password={currentPassword}
-              />
-            )}
-          </div>
+          <div className="content">{content}</div>
         </div>
       )}
     </div>
