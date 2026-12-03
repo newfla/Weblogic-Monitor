@@ -167,12 +167,37 @@ pub struct BridgeInfo {
     pub state: String,
 }
 
-/// Parse una risposta JSON WebLogic contenente un array "items" di bridge.
-fn parse_bridges_from_json(body: serde_json::Value) -> CommandResult<Vec<BridgeInfo>> {
+/// Estrae i nomi dei server dalla risposta serverLifeCycleRuntimes.
+fn extract_server_names(body: serde_json::Value) -> CommandResult<Vec<String>> {
     let items = body
         .pointer("/items")
         .and_then(|v| v.as_array())
         .ok_or_else(|| "Risposta WebLogic non contiene 'items'".to_string())?;
+
+    let mut names: Vec<String> = Vec::new();
+
+    for item in items {
+        let name = item
+            .pointer("/name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("sconosciuto")
+            .to_string();
+        names.push(name);
+    }
+
+    Ok(names)
+}
+
+/// Estrae i bridge da una risposta JSON di serverRuntimes/<server>/messagingBridgeRuntimes.
+/// Aggiunge il nome del server a ogni bridge.
+fn parse_bridges_for_server(
+    body: serde_json::Value,
+    server_name: &str,
+) -> CommandResult<Vec<BridgeInfo>> {
+    let items = body
+        .pointer("/items")
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| format!("Risposta WebLogic per {} non contiene 'items'", server_name))?;
 
     let mut bridges: Vec<BridgeInfo> = Vec::new();
 
@@ -189,70 +214,110 @@ fn parse_bridges_from_json(body: serde_json::Value) -> CommandResult<Vec<BridgeI
             .unwrap_or("UNKNOWN")
             .to_string();
 
-        let server = item
-            .pointer("/server")
-            .and_then(|v| v.as_str())
-            .unwrap_or("sconosciuto")
-            .to_string();
-
-        bridges.push(BridgeInfo { name, server, state });
+        bridges.push(BridgeInfo {
+            name,
+            server: server_name.to_string(),
+            state,
+        });
     }
 
     Ok(bridges)
 }
 
 /// Retrieve the list of messaging bridges and their states from WebLogic.
-/// Prova più endpoint REST in sequenza (fallback se uno non è esposto).
+/// Per ogni server del dominio (recuperato via serverLifeCycleRuntimes),
+/// chiama serverRuntimes/<SERVER>/messagingBridgeRuntimes.
 #[command]
 pub async fn get_bridges(
     host: String,
     user: String,
     password: String,
 ) -> CommandResult<Vec<BridgeInfo>> {
-    let endpoints = [
-        "/management/weblogic/latest/domainRuntime/messagingBridges",
-        "/management/weblogic/latest/domainRuntime/messagingBridgeRuntimes",
-        "/management/weblogic/latest/domainRuntime/JMSRuntime/messagingBridges",
-    ];
+    // 1. Recupera la lista dei server dal dominio.
+    let servers_response = weblogic_get(
+        &host,
+        &user,
+        &password,
+        "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes",
+    )
+    .await
+    .map_err(|e| format!("Impossibile contattare WebLogic per ottenere i server: {}", e))?;
 
-    let mut last_error = String::new();
+    if !servers_response.status().is_success() {
+        return Err(format!(
+            "Impossibile ottenere i server: HTTP {}",
+            servers_response.status().as_u16()
+        ));
+    }
 
-    for path in endpoints {
+    let servers_body: serde_json::Value = servers_response
+        .json()
+        .await
+        .map_err(|e| format!("Errore parsing risposta server: {}", e))?;
+
+    let server_names = extract_server_names(servers_body)?;
+
+    if server_names.is_empty() {
+        return Ok(vec![]);
+    }
+
+    // 2. Per ogni server, recupera i bridge.
+    let mut all_bridges: Vec<BridgeInfo> = Vec::new();
+    let mut errors: Vec<String> = Vec::new();
+
+    for server_name in &server_names {
+        let path = format!(
+            "/management/weblogic/latest/domainRuntime/serverRuntimes/{}/messagingBridgeRuntimes",
+            server_name
+        );
+
         eprintln!("[weblogic-monitor] trying bridge endpoint: http://{}{}", host, path);
 
-        match weblogic_get(&host, &user, &password, path).await {
+        match weblogic_get(&host, &user, &password, &path).await {
             Ok(response) => {
                 let status = response.status();
-                eprintln!(
-                    "[weblogic-monitor] bridge endpoint {} returned HTTP {}",
-                    path,
-                    status.as_u16()
-                );
                 if status.is_success() {
                     let body: serde_json::Value = response
                         .json()
                         .await
-                        .map_err(|e| format!("Errore parsing risposta JSON: {}", e))?;
-                    return parse_bridges_from_json(body);
+                        .map_err(|e| format!("Errore parsing bridge per {}: {}", server_name, e))?;
+                    match parse_bridges_for_server(body, server_name) {
+                        Ok(mut bridges) => all_bridges.append(&mut bridges),
+                        Err(e) => errors.push(format!("{}: {}", server_name, e)),
+                    }
                 } else if status == reqwest::StatusCode::UNAUTHORIZED {
                     return Err("Credenziali non valide".to_string());
-                } else {
-                    last_error = format!(
-                        "WebLogic ha risposto con errore HTTP {} su {}",
-                        status.as_u16(),
-                        path
+                } else if status.as_u16() == 404 {
+                    // Il server non ha bridge configurati: saltalo silenziosamente.
+                    eprintln!(
+                        "[weblogic-monitor] server {} non ha bridge (HTTP 404)",
+                        server_name
                     );
+                } else {
+                    errors.push(format!(
+                        "{}: HTTP {}",
+                        server_name,
+                        status.as_u16()
+                    ));
                 }
             }
             Err(e) => {
-                eprintln!("[weblogic-monitor] bridge endpoint {} failed: {}", path, e);
-                last_error = format!("Errore su {}: {}", path, e);
+                eprintln!(
+                    "[weblogic-monitor] bridge endpoint for {} failed: {}",
+                    server_name,
+                    e
+                );
+                errors.push(format!("{}: {}", server_name, e));
             }
         }
     }
 
-    Err(format!(
-        "Impossibile ottenere i bridge: {}",
-        last_error
-    ))
+    if all_bridges.is_empty() && !errors.is_empty() {
+        return Err(format!(
+            "Impossibile ottenere i bridge: {}",
+            errors.join(", ")
+        ));
+    }
+
+    Ok(all_bridges)
 }
