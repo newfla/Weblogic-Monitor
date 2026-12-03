@@ -1,71 +1,12 @@
 <!DOCTYPE html>
 <html lang="it">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WebLogic Monitor</title>
-</head>
-<body>
-  <!-- Schermata di login (visibile all'apertura) -->
-  <div id="login-view">
-    <div class="login-card">
-      <h1>WebLogic Monitor</h1>
-      <p class="subtitle">Accesso ad WebLogic Admin Server</p>
-      <form id="login-form">
-        <div class="field">
-          <label for="host">Host (es. http://weblogic.miaazienda.it:7001)</label>
-          <input type="text" id="host" placeholder="http://weblogic.miaazienda.it:7001" required />
-        </div>
-        <div class="field">
-          <label for="user">Utente</label>
-          <input type="text" id="user" placeholder="weblogic" required />
-        </div>
-        <div class="field">
-          <label for="password">Password</label>
-          <input type="password" id="password" placeholder="••••••••" required />
-        </div>
-        <button type="submit" id="login-btn">Connetti</button>
-        <div id="login-error" class="error"></div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Schermata principale (visibile solo dopo login OK) -->
-  <div id="main-view" class="hidden">
-    <aside id="sidebar">
-      <div class="brand">WebLogic Monitor</div>
-      <nav>
-        <ul>
-          <li><a href="#" data-view="servers" class="nav-link active">Stato Server</a></li>
-        </ul>
-      </nav>
-      <div class="user-info" id="sidebar-user"></div>
-      <button id="logout-btn" class="logout-btn">Esci</button>
-    </aside>
-
-    <div id="content">
-      <header>
-        <h1 id="page-title">Stato Server</h1>
-        <button id="refresh-btn">Aggiorna</button>
-      </header>
-
-      <section id="servers-view" class="view active">
-        <div id="servers-loading" class="loading">Caricamento server...</div>
-        <div id="servers-error" class="error"></div>
-        <table id="servers-table">
-          <thead>
-            <tr>
-              <th onclick="sortTable('name')">Nome ▲▼</th>
-              <th onclick="sortTable('state')">Stato ▲▼</th>
-              <th>Aggiornamento</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </section>
-    </div>
-  </div>
-
-  <script type="module" src="/src/app.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebLogic Monitor</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>
