@@ -105,11 +105,34 @@ async function loadServers() {
   }
 }
 
+let sortField = 'name'
+let sortAsc = true
+let currentServers = []
+
+function sortTable(field) {
+  if (sortField === field) {
+    sortAsc = !sortAsc
+  } else {
+    sortField = field
+    sortAsc = true
+  }
+  renderServers(currentServers)
+}
+
 function renderServers(servers) {
+  currentServers = servers
   serversTableBody.innerHTML = ''
   const now = new Date().toLocaleString('it-IT')
 
-  for (const s of servers) {
+  const sorted = [...servers].sort((a, b) => {
+    const va = sortField === 'name' ? a.name : a.state
+    const vb = sortField === 'name' ? b.name : b.state
+    if (va < vb) return sortAsc ? -1 : 1
+    if (va > vb) return sortAsc ? 1 : -1
+    return 0
+  })
+
+  for (const s of sorted) {
     const row = document.createElement('tr')
 
     const stateBadge = document.createElement('span')
@@ -119,8 +142,6 @@ function renderServers(servers) {
     row.innerHTML = `
       <td>${escapeHtml(s.name)}</td>
       <td></td>
-      <td>${s.port}</td>
-      <td>${escapeHtml(s.machine)}</td>
       <td>${now}</td>
     `
     row.querySelector('td:nth-child(2)').appendChild(stateBadge)
