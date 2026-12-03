@@ -376,40 +376,11 @@ async fn weblogic_post(
     Ok(response)
 }
 
-/// Retrieve the list of JMS queues and their unconsumed message counts.
-/// Endpoint: /management/weblogic/latest/domainRuntime/JMSRuntime/JMSDestinations
-#[command]
-pub async fn get_jms_queues(
-    host: String,
-    user: String,
-    password: String,
-) -> CommandResult<Vec<JmsQueueInfo>> {
-    let response = weblogic_get(
-        &host,
-        &user,
-        &password,
-        "/management/weblogic/latest/domainRuntime/JMSRuntime/JMSDestinations",
-    )
-    .await
-    .map_err(|e| format!("Impossibile contattare WebLogic per le code JMS: {}", e))?;
-
-    if !response.status().is_success() {
-        return Err(format!(
-            "Impossibile ottenere le code JMS: HTTP {}",
-            response.status().as_u16()
-        ));
-    }
-
-    let body: serde_json::Value = response
-        .json()
-        .await
-        .map_err(|e| format!("Errore parsing risposta code JMS: {}", e))?;
-
-    let items = body
-        .pointer("/items")
-        .and_then(|v| v.as_array())
-        .ok_or_else(|| "Risposta WebLogic non contiene 'items'".to_string())?;
-
+/// Parse una risposta JMSDestinations per estrarre le code.
+fn parse_jms_queues_from_items(
+    items: &[serde_json::Value],
+    default_server: &str,
+) -> Vec<JmsQueueInfo> {
     let mut queues: Vec<JmsQueueInfo> = Vec::new();
 
     for item in items {
@@ -432,7 +403,7 @@ pub async fn get_jms_queues(
         let server = item
             .pointer("/server")
             .and_then(|v| v.as_str())
-            .unwrap_or("sconosciuto")
+            .unwrap_or(default_server)
             .to_string();
 
         // messagesCurrentCount è il campo tipico di WebLogic per messaggi non consumati.
@@ -448,7 +419,165 @@ pub async fn get_jms_queues(
         });
     }
 
-    Ok(queues)
+    queues
+}
+
+/// Retrieve the list of JMS queues and their unconsumed message counts.
+/// Prima recupera i server, poi per ogni server prova vari endpoint JMS.
+#[command]
+pub async fn get_jms_queues(
+    host: String,
+    user: String,
+    password: String,
+) -> CommandResult<Vec<JmsQueueInfo>> {
+    // 1. Recupera i nomi dei server dal dominio.
+    let servers_response = weblogic_get(
+        &host,
+        &user,
+        &password,
+        "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes",
+    )
+    .await
+    .map_err(|e| format!("Impossibile contattare WebLogic per ottenere i server: {}", e))?;
+
+    if !servers_response.status().is_success() {
+        return Err(format!(
+            "Impossibile ottenere i server: HTTP {}",
+            servers_response.status().as_u16()
+        ));
+    }
+
+    let servers_body: serde_json::Value = servers_response
+        .json()
+        .await
+        .map_err(|e| format!("Errore parsing risposta server: {}", e))?;
+
+    let server_names = extract_server_names(servers_body)?;
+
+    if server_names.is_empty() {
+        return Ok(vec![]);
+    }
+
+    // 2. Endpoint da provare per ogni server.
+    let jms_endpoints = [
+        "/management/weblogic/latest/domainRuntime/serverRuntimes/{SERVER}/JMSRuntime/JMSDestinations",
+        "/management/weblogic/latest/domainRuntime/serverRuntimes/{SERVER}/JMSRuntime/JMSServers/{SERVER}/JMSDestinations",
+        "/management/weblogic/latest/domainRuntime/JMSServerRuntimes/{SERVER}/JMSDestinations",
+    ];
+
+    // 3. Endpoint globale come fallback.
+    let global_endpoints = [
+        "/management/weblogic/latest/domainRuntime/JMSRuntime/JMSDestinations",
+        "/management/weblogic/latest/domainRuntime/JMSServerRuntimes/JMSDestinations",
+    ];
+
+    let mut all_queues: Vec<JmsQueueInfo> = Vec::new();
+    let mut errors: Vec<String> = Vec::new();
+
+    // Prova per-server.
+    for server_name in &server_names {
+        let mut found_for_server = false;
+
+        for endpoint_template in &jms_endpoints {
+            let path = endpoint_template.replace("{SERVER}", server_name);
+
+            eprintln!("[weblogic-monitor] trying JMS queue endpoint: http://{}{}", host, path);
+
+            match weblogic_get(&host, &user, &password, &path).await {
+                Ok(response) => {
+                    let status = response.status();
+                    if status.is_success() {
+                        let body: serde_json::Value = response
+                            .json()
+                            .await
+                            .map_err(|e| format!("Errore parsing code JMS per {}: {}", server_name, e))?;
+
+                        let empty_items: Vec<serde_json::Value> = vec![];
+                        let items = body
+                            .pointer("/items")
+                            .and_then(|v| v.as_array())
+                            .unwrap_or(&empty_items);
+
+                        let queues = parse_jms_queues_from_items(items, server_name);
+                        if !queues.is_empty() {
+                            found_for_server = true;
+                            all_queues.extend(queues);
+                            break;
+                        }
+                    } else if status == reqwest::StatusCode::UNAUTHORIZED {
+                        return Err("Credenziali non valide".to_string());
+                    } else if status.as_u16() == 404 {
+                        // Prova endpoint successivo.
+                        continue;
+                    } else {
+                        errors.push(format!(
+                            "{}: HTTP {} su {}",
+                            server_name,
+                            status.as_u16(),
+                            path
+                        ));
+                    }
+                }
+                Err(e) => {
+                    errors.push(format!("{}: {} su {}", server_name, e, path));
+                }
+            }
+        }
+
+        if !found_for_server {
+            eprintln!("[weblogic-monitor] nessun endpoint JMS funzionante per server {}", server_name);
+        }
+    }
+
+    // Se non trovato nulla per-server, prova endpoint globali.
+    if all_queues.is_empty() {
+        for endpoint in &global_endpoints {
+            eprintln!("[weblogic-monitor] trying global JMS queue endpoint: http://{}{}", host, endpoint);
+
+            match weblogic_get(&host, &user, &password, endpoint).await {
+                Ok(response) => {
+                    let status = response.status();
+                    if status.is_success() {
+                        let body: serde_json::Value = response
+                            .json()
+                            .await
+                            .map_err(|e| format!("Errore parsing code JMS globali: {}", e))?;
+
+                        let empty_items: Vec<serde_json::Value> = vec![];
+                        let items = body
+                            .pointer("/items")
+                            .and_then(|v| v.as_array())
+                            .unwrap_or(&empty_items);
+
+                        all_queues = parse_jms_queues_from_items(items, "sconosciuto");
+                        break;
+                    } else if status == reqwest::StatusCode::UNAUTHORIZED {
+                        return Err("Credenziali non valide".to_string());
+                    } else if status.as_u16() == 404 {
+                        continue;
+                    } else {
+                        errors.push(format!(
+                            "globale: HTTP {} su {}",
+                            status.as_u16(),
+                            endpoint
+                        ));
+                    }
+                }
+                Err(e) => {
+                    errors.push(format!("globale: {} su {}", e, endpoint));
+                }
+            }
+        }
+    }
+
+    if all_queues.is_empty() && !errors.is_empty() {
+        return Err(format!(
+            "Impossibile ottenere le code JMS: {}",
+            errors.join(", ")
+        ));
+    }
+
+    Ok(all_queues)
 }
 
 /// Retrieve the list of unconsumed messages for a specific JMS queue.
