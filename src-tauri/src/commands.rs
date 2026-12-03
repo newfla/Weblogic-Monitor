@@ -1,0 +1,140 @@
+use base64::Engine;
+use reqwest::header::{AUTHORIZATION, ACCEPT};
+use serde::{Deserialize, Serialize};
+use tauri::command;
+
+/// Result type for Tauri commands.
+pub type CommandResult<T> = Result<T, String>;
+
+/// Information about a WebLogic server.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ServerInfo {
+    pub name: String,
+    pub state: String,
+    pub port: u16,
+    pub machine: String,
+}
+
+/// Build a Basic Authorization header value.
+fn basic_auth_header(user: &str, password: &str) -> String {
+    let credentials = format!("{}:{}", user, password);
+    let encoded = base64::engine::general_purpose::STANDARD.encode(credentials.as_bytes());
+    format!("Basic {}", encoded)
+}
+
+/// Make an authenticated GET request to a WebLogic REST endpoint.
+async fn weblogic_get(
+    host: &str,
+    user: &str,
+    password: &str,
+    path: &str,
+) -> CommandResult<reqwest::Response> {
+    let client = reqwest::Client::builder()
+        .danger_accept_invalid_certs(true)
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| format!("Errore creazione client HTTP: {}", e))?;
+
+    let url = format!("http://{}{}", host, path);
+
+    let response = client
+        .get(&url)
+        .header(AUTHORIZATION, basic_auth_header(user, password))
+        .header(ACCEPT, "application/json")
+        .send()
+        .await
+        .map_err(|e| format!("Errore di connessione a WebLogic: {}", e))?;
+
+    Ok(response)
+}
+
+/// Test authentication against WebLogic Admin Server.
+/// Calls the domainRuntime endpoint and returns Ok("ok") on success.
+#[command]
+pub async fn login(host: String, user: String, password: String) -> CommandResult<String> {
+    // Try the domain runtime endpoint to validate credentials.
+    let response = weblogic_get(&host, &user, &password, "/management/weblogic/latest/domainRuntime")
+        .await?;
+
+    let status = response.status();
+    if status.is_success() {
+        Ok("ok".to_string())
+    } else if status == reqwest::StatusCode::UNAUTHORIZED {
+        Err("Credenziali non valide".to_string())
+    } else {
+        Err(format!("WebLogic ha risposto con errore HTTP {}", status.as_u16()))
+    }
+}
+
+/// Retrieve the list of servers and their states from WebLogic.
+#[command]
+pub async fn get_servers(
+    host: String,
+    user: String,
+    password: String,
+) -> CommandResult<Vec<ServerInfo>> {
+    let response = weblogic_get(
+        &host,
+        &user,
+        &password,
+        "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes",
+    )
+    .await?;
+
+    let status = response.status();
+    if !status.is_success() {
+        return Err(format!(
+            "Impossibile ottenere i server: HTTP {}",
+            status.as_u16()
+        ));
+    }
+
+    let body: serde_json::Value = response
+        .json()
+        .await
+        .map_err(|e| format!("Errore parsing risposta JSON: {}", e))?;
+
+    // Navigate the WebLogic REST JSON structure.
+    // serverLifeCycleRuntimes returns an object with "items" array.
+    let items = body
+        .pointer("/items")
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| "Risposta WebLogic non contiene 'items'".to_string())?;
+
+    let mut servers: Vec<ServerInfo> = Vec::new();
+
+    for item in items {
+        let name = item
+            .pointer("/name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("sconosciuto")
+            .to_string();
+
+        let state = item
+            .pointer("/state")
+            .and_then(|v| v.as_str())
+            .unwrap_or("UNKNOWN")
+            .to_string();
+
+        // WebLogic 14.1.2 may expose listenPort and machine under different paths.
+        let port = item
+            .pointer("/listenPort")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(7001) as u16;
+
+        let machine = item
+            .pointer("/machine")
+            .and_then(|v| v.as_str())
+            .unwrap_or("localhost")
+            .to_string();
+
+        servers.push(ServerInfo {
+            name,
+            state,
+            port,
+            machine,
+        });
+    }
+
+    Ok(servers)
+}

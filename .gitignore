@@ -1,0 +1,5 @@
+/target
+/.cargo
+**/*.rs.bak
+.DS_Store
+web/icons/*.png
