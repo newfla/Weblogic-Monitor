@@ -39,7 +39,7 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
       state,
       count,
       percent,
-      color: colors[state] || '#94a3b8',
+      color: colors[state.toUpperCase()] || '#94a3b8',
       dasharray,
     }
   })
