@@ -119,6 +119,8 @@ function sortTable(field) {
   renderServers(currentServers)
 }
 
+window.sortTable = sortTable
+
 function renderServers(servers) {
   currentServers = servers
   serversTableBody.innerHTML = ''
