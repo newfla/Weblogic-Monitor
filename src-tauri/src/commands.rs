@@ -35,7 +35,11 @@ async fn weblogic_get(
         .build()
         .map_err(|e| format!("Errore creazione client HTTP: {}", e))?;
 
-    let url = format!("http://{}{}", host, path);
+    let url = if host.starts_with("http://") || host.starts_with("https://") {
+        format!("{}{}", host, path)
+    } else {
+        format!("http://{}{}", host, path)
+    };
 
     let response = client
         .get(&url)
