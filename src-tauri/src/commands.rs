@@ -72,12 +72,12 @@ pub async fn login(host: String, user: String, password: String) -> CommandResul
     ];
 
     for path in endpoints {
-        eprintln!("[weblogic-monitor] trying login endpoint: {}://{}{}", if host.contains("https") { "https" } else { "http" }, host, path);
+        tracing::info!("[weblogic-monitor] trying login endpoint: {}://{}{}", if host.contains("https") { "https" } else { "http" }, host, path);
 
         match weblogic_get(&host, &user, &password, path).await {
             Ok(response) => {
                 let status = response.status();
-                eprintln!("[weblogic-monitor] login endpoint {} returned HTTP {}", path, status.as_u16());
+                tracing::info!("[weblogic-monitor] login endpoint {} returned HTTP {}", path, status.as_u16());
                 if status.is_success() {
                     return Ok("ok".to_string());
                 } else if status == reqwest::StatusCode::UNAUTHORIZED {
@@ -87,7 +87,7 @@ pub async fn login(host: String, user: String, password: String) -> CommandResul
                 }
             }
             Err(e) => {
-                eprintln!("[weblogic-monitor] login endpoint {} failed: {}", path, e);
+                tracing::info!("[weblogic-monitor] login endpoint {} failed: {}", path, e);
                 // continue to next endpoint
             }
         }
@@ -281,7 +281,7 @@ pub async fn get_bridges(
             server_name
         );
 
-        eprintln!("[weblogic-monitor] trying bridge endpoint: http://{}{}", host, path);
+        tracing::info!("[weblogic-monitor] trying bridge endpoint: http://{}{}", host, path);
 
         match weblogic_get(&host, &user, &password, &path).await {
             Ok(response) => {
@@ -299,7 +299,7 @@ pub async fn get_bridges(
                     return Err("Credenziali non valide".to_string());
                 } else if status.as_u16() == 404 {
                     // Il server non ha bridge configurati: saltalo silenziosamente.
-                    eprintln!(
+                    tracing::info!(
                         "[weblogic-monitor] server {} non ha bridge (HTTP 404)",
                         server_name
                     );
@@ -312,7 +312,7 @@ pub async fn get_bridges(
                 }
             }
             Err(e) => {
-                eprintln!(
+                tracing::info!(
                     "[weblogic-monitor] bridge endpoint for {} failed: {}",
                     server_name,
                     e
@@ -511,7 +511,7 @@ pub async fn get_jms_queues(
         } else {
             format!("http://{}{}", host, jms_servers_path)
         };
-        eprintln!("[weblogic-monitor] trying JMSServers endpoint: {}", jms_servers_url);
+        tracing::info!("[weblogic-monitor] trying JMSServers endpoint: {}", jms_servers_url);
 
         let jms_servers_response = match weblogic_get(&host, &user, &password, &jms_servers_path).await {
             Ok(r) => r,
@@ -523,7 +523,7 @@ pub async fn get_jms_queues(
 
         let jms_servers_status = jms_servers_response.status();
         if jms_servers_status.as_u16() == 404 {
-            eprintln!("[weblogic-monitor] server {} non ha JMSServers (HTTP 404)", server_name);
+            tracing::info!("[weblogic-monitor] server {} non ha JMSServers (HTTP 404)", server_name);
             continue;
         }
         if !jms_servers_status.is_success() {
@@ -546,7 +546,7 @@ pub async fn get_jms_queues(
         let jms_server_refs = extract_jms_server_refs(jms_servers_body);
 
         if jms_server_refs.is_empty() {
-            eprintln!("[weblogic-monitor] nessun JMS server trovato per {}", server_name);
+            tracing::info!("[weblogic-monitor] nessun JMS server trovato per {}", server_name);
             continue;
         }
 
@@ -556,7 +556,7 @@ pub async fn get_jms_queues(
             let href = jms_server.href.trim_end_matches('/');
             let destinations_url = format!("{}/destinations", href);
 
-            eprintln!("[weblogic-monitor] trying JMSDestinations endpoint: {}", destinations_url);
+            tracing::info!("[weblogic-monitor] trying JMSDestinations endpoint: {}", destinations_url);
 
             match weblogic_get(&host, &user, &password, &destinations_url).await {
                 Ok(response) => {
@@ -636,7 +636,7 @@ pub async fn get_jms_messages(
         physical_server, jms_server, full_name
     );
 
-    eprintln!("[weblogic-monitor] get_jms_messages: {}", get_messages_path);
+    tracing::info!("[weblogic-monitor] get_jms_messages: {}", get_messages_path);
 
     let response = weblogic_post(
         &host,
