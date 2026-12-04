@@ -36,14 +36,20 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
     const sweepAngle = (count / total) * 2 * Math.PI
     const endAngle = startAngle + sweepAngle
     const largeArc = sweepAngle > Math.PI ? 1 : 0
+    const isFullCircle = states.length === 1 && count === total
 
-    const x1 = center + radius * Math.cos(startAngle)
-    const y1 = center + radius * Math.sin(startAngle)
-    const x2 = center + radius * Math.cos(endAngle)
-    const y2 = center + radius * Math.sin(endAngle)
-
-    // Path del settore: centro -> inizio arco -> arco -> ritorno al centro
-    const d = `M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`
+    let d
+    if (isFullCircle) {
+      // Cerchio completo: path chiuso che disegna un disco pieno
+      d = `M ${center} ${center - radius} A ${radius} ${radius} 0 1 1 ${center} ${center - radius} Z`
+    } else {
+      const x1 = center + radius * Math.cos(startAngle)
+      const y1 = center + radius * Math.sin(startAngle)
+      const x2 = center + radius * Math.cos(endAngle)
+      const y2 = center + radius * Math.sin(endAngle)
+      // Settore: centro -> inizio arco -> arco -> ritorno al centro
+      d = `M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`
+    }
 
     startAngle = endAngle
 
@@ -62,17 +68,7 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
       <div className="pie-chart-wrapper">
         <svg className="pie-chart" viewBox="0 0 200 200">
           {/* Settori colorati (concatenati, nessun buco) */}
-          {slices.map((slice, i) => slice.isFullCircle ? (
-            <circle
-              key={i}
-              cx={center}
-              cy={center}
-              r={radius}
-              fill={slice.color}
-              stroke="#ffffff"
-              strokeWidth="2"
-            />
-          ) : (
+          {slices.map((slice, i) => (
             <path
               key={i}
               d={slice.d}
