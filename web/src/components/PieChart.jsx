@@ -35,7 +35,11 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
 
   const slices = states.map(([state, count]) => {
     const percent = ((count / total) * 100).toFixed(0)
-    const dasharray = `${((count / total) * circumference).toFixed(2)}, ${circumference.toFixed(2)}`
+    // Sovrapposizione leggera con singolo stato: chiude visivamente il cerchio
+    // mantenendo il capo arrotondato (round) piacevole.
+    const dasharray = states.length === 1
+      ? `${(circumference + 2).toFixed(2)}, ${circumference.toFixed(2)}`
+      : `${((count / total) * circumference).toFixed(2)}, ${circumference.toFixed(2)}`
 
     return {
       state,
@@ -73,7 +77,7 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
               fill="none"
               stroke={slice.color}
               strokeWidth="16"
-              strokeLinecap={states.length === 1 ? 'butt' : 'round'}
+              strokeLinecap="round"
               strokeDasharray={slice.dasharray}
               strokeDashoffset={startOffset}
               transform={`rotate(-90 ${center} ${center})`}
