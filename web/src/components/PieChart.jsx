@@ -95,11 +95,12 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
             )
           })}
           {/* Cerchio bianco al centro per effetto ciambella */}
-          <circle cx={center} cy={center} r="40" fill="#ffffff" className="pie-center" />
+          <circle cx={center} cy={center} r="55" fill="#ffffff" className="pie-center" />
           <text
             x={center}
-            y={center + 5}
+            y={center - 8}
             textAnchor="middle"
+            dominantBaseline="middle"
             fontSize="16"
             fontWeight="bold"
             fill="#1a1a1a"
@@ -108,8 +109,9 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
           </text>
           <text
             x={center}
-            y={center + 22}
+            y={center + 12}
             textAnchor="middle"
+            dominantBaseline="middle"
             fontSize="11"
             fill="#6b7280"
           >
