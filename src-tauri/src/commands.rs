@@ -3,6 +3,9 @@ use reqwest::header::{AUTHORIZATION, ACCEPT};
 use serde::{Deserialize, Serialize};
 use tauri::command;
 
+/// Nome dell'applicativo inviato nell'header X-Requested-By richiesto da WebLogic.
+const APP_REQUESTED_BY: &str = "WebLogic Monitor";
+
 /// Result type for Tauri commands.
 pub type CommandResult<T> = Result<T, String>;
 
@@ -35,19 +38,26 @@ async fn weblogic_get(
         .build()
         .map_err(|e| format!("Errore creazione client HTTP: {}", e))?;
 
-    let url = if host.starts_with("http://") || host.starts_with("https://") {
+    let url = if path.starts_with("http://") || path.starts_with("https://") {
+        path.to_string()
+    } else if host.starts_with("http://") || host.starts_with("https://") {
         format!("{}{}", host, path)
     } else {
         format!("http://{}{}", host, path)
     };
 
+    eprintln!("[weblogic-monitor] GET {}", url);
+
     let response = client
         .get(&url)
         .header(AUTHORIZATION, basic_auth_header(user, password))
         .header(ACCEPT, "application/json")
+        .header("X-Requested-By", APP_REQUESTED_BY)
         .send()
         .await
         .map_err(|e| format!("Errore di connessione a WebLogic: {}", e))?;
+
+    eprintln!("[weblogic-monitor] GET {} -> HTTP {}", url, response.status().as_u16());
 
     Ok(response)
 }
@@ -328,6 +338,11 @@ pub struct JmsQueueInfo {
     pub name: String,
     pub server: String,
     pub messages_count: u32,
+    // Campi interni per costruire il path REST di get_jms_messages.
+    pub physical_server: String,
+    pub jms_server: String,
+    // Nome completo della coda come restituito da WebLogic (es. modulo!stringa@vero_nome_queue).
+    pub full_name: String,
 }
 
 /// Information about a single JMS message.
@@ -335,6 +350,7 @@ pub struct JmsQueueInfo {
 pub struct JmsMessageInfo {
     pub jms_message_id: String,
     pub body: Option<String>,
+    pub header: Option<String>,
     pub error: Option<String>,
 }
 
@@ -358,11 +374,14 @@ async fn weblogic_post(
         format!("http://{}{}", host, path)
     };
 
+    eprintln!("[weblogic-monitor] POST {} body={:?}", url, json_body);
+
     let mut request = client
         .post(&url)
         .header(AUTHORIZATION, basic_auth_header(user, password))
         .header(ACCEPT, "application/json")
-        .header("Content-Type", "application/json");
+        .header("Content-Type", "application/json")
+        .header("X-Requested-By", APP_REQUESTED_BY);
 
     if let Some(body) = json_body {
         request = request.json(&body);
@@ -373,40 +392,55 @@ async fn weblogic_post(
         .await
         .map_err(|e| format!("Errore di connessione a WebLogic: {}", e))?;
 
+    eprintln!("[weblogic-monitor] POST {} -> HTTP {}", url, response.status().as_u16());
+
     Ok(response)
 }
 
-/// Parse una risposta JMSDestinations per estrarre le code.
+/// Riferimento a un JMS server con nome e link href.
+#[derive(Debug, Clone)]
+pub struct JmsServerRef {
+    pub name: String,
+    pub href: String,
+}
+
+/// Estrae i JMS server (nome e href del link) da una risposta JMSServers.
+fn extract_jms_server_refs(body: serde_json::Value) -> Vec<JmsServerRef> {
+    body.pointer("/items")
+        .and_then(|v| v.as_array())
+        .unwrap_or(&vec![])
+        .iter()
+        .filter_map(|item| {
+            let name = item.pointer("/name").and_then(|v| v.as_str())?;
+            let href = item
+                .pointer("/links/0/href")
+                .and_then(|v| v.as_str())?;
+            Some(JmsServerRef {
+                name: name.to_string(),
+                href: href.to_string(),
+            })
+        })
+        .collect()
+}
+
+/// Estrae le code da una risposta JMSDestinations, assegnandole al server JMS specificato.
 fn parse_jms_queues_from_items(
     items: &[serde_json::Value],
-    default_server: &str,
+    server_label: &str,
+    physical_server: &str,
+    jms_server_raw: &str,
 ) -> Vec<JmsQueueInfo> {
     let mut queues: Vec<JmsQueueInfo> = Vec::new();
 
     for item in items {
-        // Cerca solo le code (type Queue), non i topic.
-        let destination_type = item
-            .pointer("/destinationType")
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
-
-        if destination_type != "Queue" {
-            continue;
-        }
-
-        let name = item
+        let name_raw = item
             .pointer("/name")
             .and_then(|v| v.as_str())
-            .unwrap_or("sconosciuto")
-            .to_string();
+            .unwrap_or("sconosciuto");
+        // Tengo solo ciò che è a destra dell'ultima '@' (es. vero_nome_queue).
+        let name = name_raw.rsplit('@').next().unwrap_or(name_raw).to_string();
 
-        let server = item
-            .pointer("/server")
-            .and_then(|v| v.as_str())
-            .unwrap_or(default_server)
-            .to_string();
-
-        // messagesCurrentCount è il campo tipico di WebLogic per messaggi non consumati.
+        // messagesCurrentCount è il campo di WebLogic per messaggi non consumati.
         let messages_count = item
             .pointer("/messagesCurrentCount")
             .and_then(|v| v.as_u64())
@@ -414,16 +448,30 @@ fn parse_jms_queues_from_items(
 
         queues.push(JmsQueueInfo {
             name,
-            server,
+            server: server_label.to_string(),
             messages_count,
+            physical_server: physical_server.to_string(),
+            jms_server: jms_server_raw.to_string(),
+            full_name: name_raw.to_string(),
         });
     }
 
     queues
 }
 
+/// Splitta il server_label "server/jms_server" nei due componenti.
+fn split_server_label(server_label: &str) -> (String, String) {
+    let parts: Vec<&str> = server_label.splitn(2, '/').collect();
+    if parts.len() == 2 {
+        (parts[0].to_string(), parts[1].to_string())
+    } else {
+        (server_label.to_string(), String::new())
+    }
+}
+
 /// Retrieve the list of JMS queues and their unconsumed message counts.
-/// Prima recupera i server, poi per ogni server prova vari endpoint JMS.
+/// Gerarchia WebLogic:
+///   domainRuntime.serverRuntimes.<server>.JMSRuntime.JMSServers.<jms_server>.JMSDestinations.<queue>
 #[command]
 pub async fn get_jms_queues(
     host: String,
@@ -458,90 +506,79 @@ pub async fn get_jms_queues(
         return Ok(vec![]);
     }
 
-    // 2. Endpoint da provare per ogni server.
-    let jms_endpoints = [
-        "/management/weblogic/latest/domainRuntime/serverRuntimes/{SERVER}/JMSRuntime/JMSDestinations",
-        "/management/weblogic/latest/domainRuntime/serverRuntimes/{SERVER}/JMSRuntime/JMSServers/{SERVER}/JMSDestinations",
-        "/management/weblogic/latest/domainRuntime/JMSServerRuntimes/{SERVER}/JMSDestinations",
-    ];
-
-    // 3. Endpoint globale come fallback.
-    let global_endpoints = [
-        "/management/weblogic/latest/domainRuntime/JMSRuntime/JMSDestinations",
-        "/management/weblogic/latest/domainRuntime/JMSServerRuntimes/JMSDestinations",
-    ];
-
     let mut all_queues: Vec<JmsQueueInfo> = Vec::new();
     let mut errors: Vec<String> = Vec::new();
 
-    // Prova per-server.
+    // 2. Per ogni server, ottieni i JMS server.
     for server_name in &server_names {
-        let mut found_for_server = false;
+        let jms_servers_path = format!(
+            "/management/weblogic/latest/domainRuntime/serverRuntimes/{}/JMSRuntime/JMSServers",
+            server_name
+        );
 
-        for endpoint_template in &jms_endpoints {
-            let path = endpoint_template.replace("{SERVER}", server_name);
+        let jms_servers_url = if host.starts_with("http://") || host.starts_with("https://") {
+            format!("{}{}", host, jms_servers_path)
+        } else {
+            format!("http://{}{}", host, jms_servers_path)
+        };
+        eprintln!("[weblogic-monitor] trying JMSServers endpoint: {}", jms_servers_url);
 
-            eprintln!("[weblogic-monitor] trying JMS queue endpoint: http://{}{}", host, path);
-
-            match weblogic_get(&host, &user, &password, &path).await {
-                Ok(response) => {
-                    let status = response.status();
-                    if status.is_success() {
-                        let body: serde_json::Value = response
-                            .json()
-                            .await
-                            .map_err(|e| format!("Errore parsing code JMS per {}: {}", server_name, e))?;
-
-                        let empty_items: Vec<serde_json::Value> = vec![];
-                        let items = body
-                            .pointer("/items")
-                            .and_then(|v| v.as_array())
-                            .unwrap_or(&empty_items);
-
-                        let queues = parse_jms_queues_from_items(items, server_name);
-                        if !queues.is_empty() {
-                            found_for_server = true;
-                            all_queues.extend(queues);
-                            break;
-                        }
-                    } else if status == reqwest::StatusCode::UNAUTHORIZED {
-                        return Err("Credenziali non valide".to_string());
-                    } else if status.as_u16() == 404 {
-                        // Prova endpoint successivo.
-                        continue;
-                    } else {
-                        errors.push(format!(
-                            "{}: HTTP {} su {}",
-                            server_name,
-                            status.as_u16(),
-                            path
-                        ));
-                    }
-                }
-                Err(e) => {
-                    errors.push(format!("{}: {} su {}", server_name, e, path));
-                }
+        let jms_servers_response = match weblogic_get(&host, &user, &password, &jms_servers_path).await {
+            Ok(r) => r,
+            Err(e) => {
+                errors.push(format!("{}: {} su JMSServers", server_name, e));
+                continue;
             }
+        };
+
+        let jms_servers_status = jms_servers_response.status();
+        if jms_servers_status.as_u16() == 404 {
+            eprintln!("[weblogic-monitor] server {} non ha JMSServers (HTTP 404)", server_name);
+            continue;
+        }
+        if !jms_servers_status.is_success() {
+            errors.push(format!(
+                "{}: HTTP {} su JMSServers",
+                server_name,
+                jms_servers_status.as_u16()
+            ));
+            continue;
         }
 
-        if !found_for_server {
-            eprintln!("[weblogic-monitor] nessun endpoint JMS funzionante per server {}", server_name);
+        let jms_servers_body: serde_json::Value = match jms_servers_response.json().await {
+            Ok(b) => b,
+            Err(e) => {
+                errors.push(format!("Errore parsing JMSServers per {}: {}", server_name, e));
+                continue;
+            }
+        };
+
+        let jms_server_refs = extract_jms_server_refs(jms_servers_body);
+
+        if jms_server_refs.is_empty() {
+            eprintln!("[weblogic-monitor] nessun JMS server trovato per {}", server_name);
+            continue;
         }
-    }
 
-    // Se non trovato nulla per-server, prova endpoint globali.
-    if all_queues.is_empty() {
-        for endpoint in &global_endpoints {
-            eprintln!("[weblogic-monitor] trying global JMS queue endpoint: http://{}{}", host, endpoint);
+        // 3. Per ogni JMS server, ottieni le destinazioni usando l'href del link.
+        for jms_server in &jms_server_refs {
+            // Costruisci l'URL delle destinazioni a partire dall'href del JMS server.
+            let href = jms_server.href.trim_end_matches('/');
+            let destinations_url = format!("{}/destinations", href);
 
-            match weblogic_get(&host, &user, &password, endpoint).await {
+            eprintln!("[weblogic-monitor] trying JMSDestinations endpoint: {}", destinations_url);
+
+            match weblogic_get(&host, &user, &password, &destinations_url).await {
                 Ok(response) => {
                     let status = response.status();
                     if status.is_success() {
-                        let body: serde_json::Value = response
-                            .json()
-                            .await
-                            .map_err(|e| format!("Errore parsing code JMS globali: {}", e))?;
+                        let body: serde_json::Value = match response.json().await {
+                            Ok(b) => b,
+                            Err(e) => {
+                                errors.push(format!("Errore parsing destinazioni per {}: {}", jms_server.name, e));
+                                continue;
+                            }
+                        };
 
                         let empty_items: Vec<serde_json::Value> = vec![];
                         let items = body
@@ -549,22 +586,33 @@ pub async fn get_jms_queues(
                             .and_then(|v| v.as_array())
                             .unwrap_or(&empty_items);
 
-                        all_queues = parse_jms_queues_from_items(items, "sconosciuto");
-                        break;
+                        // Pulisco i nomi: tengo solo ciò che è a destra dell'ultima '@'.
+                        let server_name_clean = server_name.rsplit('@').next().unwrap_or(server_name.as_str());
+                        let jms_server_name_clean = jms_server.name.rsplit('@').next().unwrap_or(jms_server.name.as_str());
+                        let server_label = jms_server_name_clean.to_string();
+                        let queues = parse_jms_queues_from_items(items, &server_label, &server_name_clean, &jms_server.name);
+                        all_queues.extend(queues);
                     } else if status == reqwest::StatusCode::UNAUTHORIZED {
                         return Err("Credenziali non valide".to_string());
                     } else if status.as_u16() == 404 {
+                        // Nessuna destinazione per questo JMS server.
                         continue;
                     } else {
                         errors.push(format!(
-                            "globale: HTTP {} su {}",
-                            status.as_u16(),
-                            endpoint
+                            "{}/JMS server {}: HTTP {} su destinazioni",
+                            server_name,
+                            jms_server.name,
+                            status.as_u16()
                         ));
                     }
                 }
                 Err(e) => {
-                    errors.push(format!("globale: {} su {}", e, endpoint));
+                    errors.push(format!(
+                        "{}/JMS server {}: {} su destinazioni",
+                        server_name,
+                        jms_server.name,
+                        e
+                    ));
                 }
             }
         }
@@ -588,12 +636,14 @@ pub async fn get_jms_messages(
     user: String,
     password: String,
     queue_name: String,
-    server_name: String,
+    full_name: String,
+    physical_server: String,
+    jms_server: String,
 ) -> CommandResult<Vec<JmsMessageInfo>> {
-    // Prima recupera gli ID dei messaggi tramite getJMSMessages.
+    // Percorso gerarchico per getJMSMessages.
     let get_messages_path = format!(
-        "/management/weblogic/latest/domainRuntime/JMSRuntime/JMSDestinations/{}/operations/getJMSMessages",
-        queue_name
+        "/management/weblogic/latest/domainRuntime/serverRuntimes/{}/JMSRuntime/JMSServers/{}/destinations/{}/getJMSMessages",
+        physical_server, jms_server, full_name
     );
 
     eprintln!("[weblogic-monitor] get_jms_messages: {}", get_messages_path);
@@ -603,7 +653,12 @@ pub async fn get_jms_messages(
         &user,
         &password,
         &get_messages_path,
-        Some(serde_json::json!({"arguments": [server_name]})),
+        Some(serde_json::json!({
+            "selector": "",
+            "max": 10000,
+            "sortOn": [],
+            "ascending": [true]
+        })),
     )
     .await?;
 
@@ -620,10 +675,11 @@ pub async fn get_jms_messages(
         .await
         .map_err(|e| format!("Errore parsing messaggi coda {}: {}", queue_name, e))?;
 
-    // La risposta contiene tipicamente un array di JMSMessageID sotto "return" o "items".
+    // La risposta contiene un oggetto "return" con campo "jmsMessages" array.
     let message_ids = body
-        .pointer("/return")
+        .pointer("/return/jmsMessages")
         .and_then(|v| v.as_array())
+        .or_else(|| body.pointer("/return").and_then(|v| v.as_array()))
         .or_else(|| body.pointer("/items").and_then(|v| v.as_array()))
         .ok_or_else(|| "Risposta getJMSMessages non contiene elenco messaggi".to_string())?;
 
@@ -632,9 +688,15 @@ pub async fn get_jms_messages(
     for id_value in message_ids {
         let jms_message_id = id_value
             .as_str()
+            .or_else(|| id_value.pointer("/header/jmsMessageID").and_then(|v| v.as_str()))
             .or_else(|| id_value.pointer("/JMSMessageID").and_then(|v| v.as_str()))
             .unwrap_or("sconosciuto")
             .to_string();
+
+        // Estrai l'header del messaggio (oggetto JSON) se presente.
+        let header = id_value
+            .pointer("/header")
+            .map(|v| serde_json::to_string(v).unwrap_or_else(|_| "{}".to_string()));
 
         // Per ogni messaggio, prova a leggere il corpo con getJmsTextMessage.
         let body_result = get_jms_text_message(
@@ -642,7 +704,9 @@ pub async fn get_jms_messages(
             &user,
             &password,
             &queue_name,
-            &server_name,
+            &full_name,
+            &physical_server,
+            &jms_server,
             &jms_message_id,
         )
         .await;
@@ -651,11 +715,13 @@ pub async fn get_jms_messages(
             Ok(text) => messages.push(JmsMessageInfo {
                 jms_message_id,
                 body: Some(text),
+                header: header.clone(),
                 error: None,
             }),
             Err(e) => messages.push(JmsMessageInfo {
                 jms_message_id,
                 body: None,
+                header: header.clone(),
                 error: Some(e),
             }),
         }
@@ -665,17 +731,20 @@ pub async fn get_jms_messages(
 }
 
 /// Read the text body of a single JMS message via getJmsTextMessage operation.
+/// server_name è nel formato "server/jms_server".
 async fn get_jms_text_message(
     host: &str,
     user: &str,
     password: &str,
     queue_name: &str,
-    server_name: &str,
+    full_name: &str,
+    physical_server: &str,
+    jms_server: &str,
     jms_message_id: &str,
 ) -> CommandResult<String> {
     let path = format!(
-        "/management/weblogic/latest/domainRuntime/JMSRuntime/JMSDestinations/{}/operations/getJmsTextMessage",
-        queue_name
+        "/management/weblogic/latest/domainRuntime/serverRuntimes/{}/JMSRuntime/JMSServers/{}/destinations/{}/getJMSTextMessage",
+        physical_server, jms_server, full_name
     );
 
     let response = weblogic_post(
@@ -684,7 +753,7 @@ async fn get_jms_text_message(
         password,
         &path,
         Some(serde_json::json!({
-            "arguments": [server_name, jms_message_id]
+            "messageID": jms_message_id
         })),
     )
     .await?;
@@ -702,10 +771,9 @@ async fn get_jms_text_message(
         .await
         .map_err(|e| format!("Errore parsing corpo messaggio: {}", e))?;
 
-    // Il corpo testuale è tipicamente sotto "return" o direttamente come stringa.
-    body.pointer("/return")
+    // Il corpo testuale è sotto "return.text".
+    body.pointer("/return/text")
         .and_then(|v| v.as_str())
-        .or_else(|| body.as_str())
         .map(|s| s.to_string())
-        .ok_or_else(|| "getJmsTextMessage non ha restituito un corpo testuale".to_string())
+        .ok_or_else(|| "getJMSTextMessage non ha restituito un corpo testuale".to_string())
 }

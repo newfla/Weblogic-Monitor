@@ -81,7 +81,7 @@ echo ""
 
 # Avvia Tauri dev
 echo "🦀 Avvio Tauri (cargo tauri dev)..."
-(cargo tauri dev > /tmp/weblogic-tauri.log 2>&1) &
+(cargo tauri dev 2>&1 | tee /tmp/weblogic-tauri.log) &
 TAURI_PID=$!
 
 echo ""

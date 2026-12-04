@@ -42,6 +42,12 @@ export default function JmsQueuesView({ host, user, password }) {
   const queuesWithMessages = queues.filter((q) => q.messages_count > 0)
   const emptyQueuesCount = queues.filter((q) => q.messages_count === 0).length
 
+  // Aggiunge uno stato derivato per il piechart (le code non hanno campo 'state')
+  const queuesWithState = queues.map((q) => ({
+    ...q,
+    state: q.messages_count > 0 ? 'CON_MESSAGGI' : 'VUOTA',
+  }))
+
   const sortedQueues = [...queuesWithMessages].sort((a, b) => {
     const va = sortField === 'name' ? a.name : sortField === 'server' ? a.server : a.messages_count
     const vb = sortField === 'name' ? b.name : sortField === 'server' ? b.server : b.messages_count
@@ -71,8 +77,10 @@ export default function JmsQueuesView({ host, user, password }) {
         host,
         user,
         password,
-        queue_name: selectedQueue.name,
-        server_name: selectedQueue.server,
+        queueName: selectedQueue.name,
+        fullName: selectedQueue.full_name,
+        physicalServer: selectedQueue.physical_server,
+        jmsServer: selectedQueue.jms_server,
       })
       setMessages(result)
     } catch (err) {
@@ -111,6 +119,7 @@ export default function JmsQueuesView({ host, user, password }) {
             <thead>
               <tr>
                 <th>JMS Message ID</th>
+                <th>Header</th>
                 <th>Corpo messaggio</th>
               </tr>
             </thead>
@@ -124,6 +133,16 @@ export default function JmsQueuesView({ host, user, password }) {
                 <tr key={m.jms_message_id}>
                   <td>
                     <span className="message-id">{m.jms_message_id}</span>
+                  </td>
+                  <td>
+                    <details className="message-accordion">
+                      <summary>Mostra header</summary>
+                      {m.error ? (
+                        <div className="error">{m.error}</div>
+                      ) : (
+                        <pre className="message-body">{m.header ? JSON.stringify(JSON.parse(m.header), null, 2) : 'Nessun header'}</pre>
+                      )}
+                    </details>
                   </td>
                   <td>
                     <details className="message-accordion">
@@ -155,7 +174,7 @@ export default function JmsQueuesView({ host, user, password }) {
       </header>
 
       <PieChart
-        servers={queues}
+        servers={queuesWithState}
         label="coda"
         title="Code JMS"
       />
@@ -202,7 +221,7 @@ export default function JmsQueuesView({ host, user, password }) {
               )}
               {sortedQueues.map((q) => (
                 <tr
-                  key={q.name}
+                  key={`${q.name}__${q.server}`}
                   onClick={() => handleSelectQueue(q)}
                   className="queue-row clickable"
                 >

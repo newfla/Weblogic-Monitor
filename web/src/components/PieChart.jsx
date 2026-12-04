@@ -18,9 +18,11 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
   const colors = {
     RUNNING: '#10b981',
     ACTIVE: '#10b981',
+    VUOTA: '#10b981',
     SHUTDOWN: '#ef4444',
     STARTING: '#f59e0b',
     STOPPING: '#f59e0b',
+    CON_MESSAGGI: '#f59e0b',
     UNKNOWN: '#94a3b8',
   }
 
@@ -105,7 +107,7 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
                 className="legend-color"
                 style={{ backgroundColor: slice.color }}
               />
-              <span className="legend-label">{slice.state}</span>
+              <span className="legend-label">{slice.state.replace(/_/g, ' ')}</span>
               <span className="legend-value">{slice.count} ({slice.percent}%)</span>
             </div>
           ))}
