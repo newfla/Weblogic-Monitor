@@ -40,8 +40,9 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
 
     let d
     if (isFullCircle) {
-      // Cerchio completo: path chiuso che disegna un disco pieno
-      d = `M ${center} ${center - radius} A ${radius} ${radius} 0 1 1 ${center} ${center - radius} Z`
+      // Cerchio completo: non usare path (start==end degenera),
+      // renderizzato come <circle> pieno a valle.
+      d = null
     } else {
       const x1 = center + radius * Math.cos(startAngle)
       const y1 = center + radius * Math.sin(startAngle)
@@ -59,6 +60,7 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
       percent,
       color: colors[state.toUpperCase()] || '#94a3b8',
       d,
+      isFullCircle,
     }
   })
 
@@ -68,15 +70,30 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
       <div className="pie-chart-wrapper">
         <svg className="pie-chart" viewBox="0 0 200 200">
           {/* Settori colorati (concatenati, nessun buco) */}
-          {slices.map((slice, i) => (
-            <path
-              key={i}
-              d={slice.d}
-              fill={slice.color}
-              stroke="#ffffff"
-              strokeWidth="2"
-            />
-          ))}
+          {slices.map((slice, i) => {
+            if (slice.isFullCircle) {
+              return (
+                <circle
+                  key={i}
+                  cx={center}
+                  cy={center}
+                  r={radius}
+                  fill={slice.color}
+                  stroke="#ffffff"
+                  strokeWidth="2"
+                />
+              )
+            }
+            return (
+              <path
+                key={i}
+                d={slice.d}
+                fill={slice.color}
+                stroke="#ffffff"
+                strokeWidth="2"
+              />
+            )
+          })}
           {/* Cerchio bianco al centro per effetto ciambella */}
           <circle cx={center} cy={center} r="40" fill="#ffffff" className="pie-center" />
           <text
