@@ -46,7 +46,7 @@ async fn weblogic_get(
         format!("http://{}{}", host, path)
     };
 
-    eprintln!("[weblogic-monitor] GET {}", url);
+    tracing::debug!("[weblogic-monitor] GET {}", url);
 
     let response = client
         .get(&url)
@@ -57,7 +57,7 @@ async fn weblogic_get(
         .await
         .map_err(|e| format!("Errore di connessione a WebLogic: {}", e))?;
 
-    eprintln!("[weblogic-monitor] GET {} -> HTTP {}", url, response.status().as_u16());
+    tracing::debug!("[weblogic-monitor] GET {} -> HTTP {}", url, response.status().as_u16());
 
     Ok(response)
 }
@@ -374,7 +374,7 @@ async fn weblogic_post(
         format!("http://{}{}", host, path)
     };
 
-    eprintln!("[weblogic-monitor] POST {} body={:?}", url, json_body);
+    tracing::debug!("[weblogic-monitor] POST {} body={:?}", url, json_body);
 
     let mut request = client
         .post(&url)
@@ -392,7 +392,7 @@ async fn weblogic_post(
         .await
         .map_err(|e| format!("Errore di connessione a WebLogic: {}", e))?;
 
-    eprintln!("[weblogic-monitor] POST {} -> HTTP {}", url, response.status().as_u16());
+    tracing::debug!("[weblogic-monitor] POST {} -> HTTP {}", url, response.status().as_u16());
 
     Ok(response)
 }
