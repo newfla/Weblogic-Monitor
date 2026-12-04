@@ -33,12 +33,17 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
   // Parti dall'alto (-90 gradi in SVG)
   const startOffset = -circumference / 4
 
+  // Offset cumulativo: ogni fetta inizia dove finisce la precedente,
+  // così non resta mai un buco di 1/4 tra le fette.
+  let cumulativeOffset = startOffset
   const slices = states.map(([state, count]) => {
     const percent = ((count / total) * 100).toFixed(0)
     const isFullCircle = states.length === 1 && count === total
     // Con un solo stato al 100% non serve dasharray/offset: il cerchio si
     // disegna continuo e chiuso, senza gap di 1/4 causati da strokeDashoffset.
     const dasharray = isFullCircle ? undefined : `${((count / total) * circumference).toFixed(2)}, ${circumference.toFixed(2)}`
+    const strokeDashoffset = isFullCircle ? undefined : cumulativeOffset
+    cumulativeOffset = (cumulativeOffset + (count / total) * circumference) % circumference
 
     return {
       state,
@@ -46,7 +51,7 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
       percent,
       color: colors[state.toUpperCase()] || '#94a3b8',
       dasharray,
-      isFullCircle,
+      strokeDashoffset,
     }
   })
 
@@ -79,7 +84,7 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
               strokeWidth="16"
               strokeLinecap="round"
               strokeDasharray={slice.dasharray}
-              strokeDashoffset={slice.isFullCircle ? undefined : startOffset}
+              strokeDashoffset={slice.strokeDashoffset}
               transform={`rotate(-90 ${center} ${center})`}
             />
           ))}
