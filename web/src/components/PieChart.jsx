@@ -27,31 +27,32 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
   }
 
   const radius = 80
-  const circumference = 2 * Math.PI * radius // ~502.65
   const center = 100
 
-  // Parti dall'alto (-90 gradi in SVG)
-  const startOffset = -circumference / 4
-
-  // Offset cumulativo: ogni fetta inizia dove finisce la precedente,
-  // così non resta mai un buco di 1/4 tra le fette.
-  let cumulativeOffset = startOffset
+  // Parti dall'alto (-90 gradi = -PI/2 in SVG)
+  let startAngle = -Math.PI / 2
   const slices = states.map(([state, count]) => {
     const percent = ((count / total) * 100).toFixed(0)
-    const isFullCircle = states.length === 1 && count === total
-    // Con un solo stato al 100% non serve dasharray/offset: il cerchio si
-    // disegna continuo e chiuso, senza gap di 1/4 causati da strokeDashoffset.
-    const dasharray = isFullCircle ? undefined : `${((count / total) * circumference).toFixed(2)}, ${circumference.toFixed(2)}`
-    const strokeDashoffset = isFullCircle ? undefined : cumulativeOffset
-    cumulativeOffset = (cumulativeOffset + (count / total) * circumference) % circumference
+    const sweepAngle = (count / total) * 2 * Math.PI
+    const endAngle = startAngle + sweepAngle
+    const largeArc = sweepAngle > Math.PI ? 1 : 0
+
+    const x1 = center + radius * Math.cos(startAngle)
+    const y1 = center + radius * Math.sin(startAngle)
+    const x2 = center + radius * Math.cos(endAngle)
+    const y2 = center + radius * Math.sin(endAngle)
+
+    // Path del settore: centro -> inizio arco -> arco -> ritorno al centro
+    const d = `M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`
+
+    startAngle = endAngle
 
     return {
       state,
       count,
       percent,
       color: colors[state.toUpperCase()] || '#94a3b8',
-      dasharray,
-      strokeDashoffset,
+      d,
     }
   })
 
@@ -60,32 +61,14 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
       <h3 className="pie-chart-title">{title}</h3>
       <div className="pie-chart-wrapper">
         <svg className="pie-chart" viewBox="0 0 200 200">
-          {/* Anello di fondo (riferimento, mostrato solo se c'è spazio vuoto) */}
-          {states.reduce((acc, [, count]) => acc + count, 0) < total && (
-            <circle
-              cx={center}
-              cy={center}
-              r={radius}
-              fill="none"
-              stroke="#e5e7eb"
-              strokeWidth="16"
-              strokeLinecap="round"
-            />
-          )}
-          {/* Fette colorate */}
+          {/* Settori colorati (concatenati, nessun buco) */}
           {slices.map((slice, i) => (
-            <circle
+            <path
               key={i}
-              cx={center}
-              cy={center}
-              r={radius}
-              fill="none"
-              stroke={slice.color}
-              strokeWidth="16"
-              strokeLinecap="round"
-              strokeDasharray={slice.dasharray}
-              strokeDashoffset={slice.strokeDashoffset}
-              transform={`rotate(-90 ${center} ${center})`}
+              d={slice.d}
+              fill={slice.color}
+              stroke="#ffffff"
+              strokeWidth="2"
             />
           ))}
           {/* Cerchio bianco al centro per effetto ciambella */}
