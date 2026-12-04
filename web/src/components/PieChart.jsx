@@ -51,16 +51,18 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
       <h3 className="pie-chart-title">{title}</h3>
       <div className="pie-chart-wrapper">
         <svg className="pie-chart" viewBox="0 0 200 200">
-          {/* Anello di fondo (tutti gli stati spenti) */}
-          <circle
-            cx={center}
-            cy={center}
-            r={radius}
-            fill="none"
-            stroke="#e5e7eb"
-            strokeWidth="16"
-            strokeLinecap="round"
-          />
+          {/* Anello di fondo (nascosto con un solo stato) */}
+          {states.length > 1 && (
+            <circle
+              cx={center}
+              cy={center}
+              r={radius}
+              fill="none"
+              stroke="#e5e7eb"
+              strokeWidth="16"
+              strokeLinecap="round"
+            />
+          )}
           {/* Fette colorate */}
           {slices.map((slice, i) => (
             <circle
