@@ -63,13 +63,25 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
         <svg className="pie-chart" viewBox="0 0 200 200">
           {/* Settori colorati (concatenati, nessun buco) */}
           {slices.map((slice, i) => (
-            <path
-              key={i}
-              d={slice.d}
-              fill={slice.color}
-              stroke="#ffffff"
-              strokeWidth="2"
-            />
+            <React.Fragment key={i}>
+              {slice.isFullCircle ? (
+                <circle
+                  cx={center}
+                  cy={center}
+                  r={radius}
+                  fill={slice.color}
+                  stroke="#ffffff"
+                  strokeWidth="2"
+                />
+              ) : (
+                <path
+                  d={slice.d}
+                  fill={slice.color}
+                  stroke="#ffffff"
+                  strokeWidth="2"
+                />
+              )}
+            </React.Fragment>
           ))}
           {/* Cerchio bianco al centro per effetto ciambella */}
           <circle cx={center} cy={center} r="40" fill="#ffffff" className="pie-center" />
