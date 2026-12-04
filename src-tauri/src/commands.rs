@@ -459,16 +459,6 @@ fn parse_jms_queues_from_items(
     queues
 }
 
-/// Splitta il server_label "server/jms_server" nei due componenti.
-fn split_server_label(server_label: &str) -> (String, String) {
-    let parts: Vec<&str> = server_label.splitn(2, '/').collect();
-    if parts.len() == 2 {
-        (parts[0].to_string(), parts[1].to_string())
-    } else {
-        (server_label.to_string(), String::new())
-    }
-}
-
 /// Retrieve the list of JMS queues and their unconsumed message counts.
 /// Gerarchia WebLogic:
 ///   domainRuntime.serverRuntimes.<server>.JMSRuntime.JMSServers.<jms_server>.JMSDestinations.<queue>
@@ -590,7 +580,7 @@ pub async fn get_jms_queues(
                         let server_name_clean = server_name.rsplit('@').next().unwrap_or(server_name.as_str());
                         let jms_server_name_clean = jms_server.name.rsplit('@').next().unwrap_or(jms_server.name.as_str());
                         let server_label = jms_server_name_clean.to_string();
-                        let queues = parse_jms_queues_from_items(items, &server_label, &server_name_clean, &jms_server.name);
+                        let queues = parse_jms_queues_from_items(items, &server_label, server_name_clean, &jms_server.name);
                         all_queues.extend(queues);
                     } else if status == reqwest::StatusCode::UNAUTHORIZED {
                         return Err("Credenziali non valide".to_string());
@@ -732,11 +722,12 @@ pub async fn get_jms_messages(
 
 /// Read the text body of a single JMS message via getJmsTextMessage operation.
 /// server_name è nel formato "server/jms_server".
+#[allow(clippy::too_many_arguments)]
 async fn get_jms_text_message(
     host: &str,
     user: &str,
     password: &str,
-    queue_name: &str,
+    _queue_name: &str,
     full_name: &str,
     physical_server: &str,
     jms_server: &str,
