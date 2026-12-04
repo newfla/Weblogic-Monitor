@@ -51,8 +51,8 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
       <h3 className="pie-chart-title">{title}</h3>
       <div className="pie-chart-wrapper">
         <svg className="pie-chart" viewBox="0 0 200 200">
-          {/* Anello di fondo (nascosto con un solo stato) */}
-          {states.length > 1 && (
+          {/* Anello di fondo (riferimento, mostrato solo se c'è spazio vuoto) */}
+          {states.reduce((acc, [, count]) => acc + count, 0) < total && (
             <circle
               cx={center}
               cy={center}
@@ -73,7 +73,7 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
               fill="none"
               stroke={slice.color}
               strokeWidth="16"
-              strokeLinecap="round"
+              strokeLinecap={states.length === 1 ? 'butt' : 'round'}
               strokeDasharray={slice.dasharray}
               strokeDashoffset={startOffset}
               transform={`rotate(-90 ${center} ${center})`}
