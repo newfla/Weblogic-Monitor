@@ -35,11 +35,10 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
 
   const slices = states.map(([state, count]) => {
     const percent = ((count / total) * 100).toFixed(0)
-    // Sovrapposizione leggera con singolo stato: chiude visivamente il cerchio
-    // mantenendo il capo arrotondato (round) piacevole.
-    const dasharray = states.length === 1
-      ? `${(circumference + 2).toFixed(2)}, ${circumference.toFixed(2)}`
-      : `${((count / total) * circumference).toFixed(2)}, ${circumference.toFixed(2)}`
+    const isFullCircle = states.length === 1 && count === total
+    // Con un solo stato al 100% non serve dasharray/offset: il cerchio si
+    // disegna continuo e chiuso, senza gap di 1/4 causati da strokeDashoffset.
+    const dasharray = isFullCircle ? undefined : `${((count / total) * circumference).toFixed(2)}, ${circumference.toFixed(2)}`
 
     return {
       state,
@@ -47,6 +46,7 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
       percent,
       color: colors[state.toUpperCase()] || '#94a3b8',
       dasharray,
+      isFullCircle,
     }
   })
 
@@ -79,7 +79,7 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
               strokeWidth="16"
               strokeLinecap="round"
               strokeDasharray={slice.dasharray}
-              strokeDashoffset={startOffset}
+              strokeDashoffset={slice.isFullCircle ? undefined : startOffset}
               transform={`rotate(-90 ${center} ${center})`}
             />
           ))}
