@@ -1,0 +1,88 @@
+{
+  "app": {
+    "title": "WebLogic JMS Monitor"
+  },
+  "login": {
+    "title": "Accesso",
+    "host": "Host",
+    "user": "Utente",
+    "password": "Password",
+    "submit": "Accedi",
+    "error": "Errore di connessione: {{error}}"
+  },
+  "sidebar": {
+    "servers": "Server",
+    "bridges": "Bridge",
+    "queues": "Code JMS",
+    "logout": "Esci",
+    "user": "Utente",
+    "host": "Host"
+  },
+  "servers": {
+    "title": "Stato Server",
+    "refresh": "Aggiorna",
+    "name": "Nome",
+    "state": "Stato",
+    "port": "Porta",
+    "machine": "Macchina",
+    "updated": "Aggiornato"
+  },
+  "bridges": {
+    "title": "Stato Bridge",
+    "refresh": "Aggiorna",
+    "name": "Nome",
+    "server": "Server",
+    "state": "Stato"
+  },
+  "queues": {
+    "title": "Code JMS",
+    "refresh": "Aggiorna",
+    "name": "Nome",
+    "server": "Server",
+    "messages": "Messaggi",
+    "updated": "Aggiornato",
+    "selectQueue": "Seleziona una coda per visualizzare i messaggi",
+    "messagesTitle": "Messaggi in coda: {{name}}",
+    "back": "Indietro",
+    "messageId": "JMS Message ID",
+    "header": "Header",
+    "body": "Corpo messaggio",
+    "showHeader": "Mostra header",
+    "showBody": "Mostra corpo messaggio",
+    "noMessages": "Nessun messaggio non consumato trovato",
+    "selectAll": "Seleziona tutto",
+    "moveSelected": "Sposta selezionati ({{count}})",
+    "moveModalTitle": "Sposta {{count}} messaggio/i",
+    "from": "Da: {{name}} su {{server}}",
+    "to": "A:",
+    "selectTarget": "Seleziona coda destinazione",
+    "searchPlaceholder": "Cerca coda destinazione...",
+    "noQueuesFound": "Nessuna coda trovata",
+    "cancel": "Annulla",
+    "confirmMove": "Conferma spostamento",
+    "moving": "Spostamento...",
+    "moveSuccess": "Messaggi spostati con successo",
+    "moveError": "Errore durante lo spostamento: {{error}}",
+    "limitNotice": "Visualizzati primi 10.000 messaggi. Per code più grandi, ripetere l'operazione.",
+    "pieChart": {
+      "title": "Code JMS",
+      "label": "coda"
+    }
+  },
+  "common": {
+    "loading": "Caricamento...",
+    "error": "Errore",
+    "retry": "Riprova",
+    "close": "Chiudi"
+  },
+  "states": {
+    "RUNNING": "In esecuzione",
+    "ACTIVE": "Attivo",
+    "EMPTY": "Vuoto",
+    "SHUTDOWN": "Arrestato",
+    "STARTING": "Avvio",
+    "STOPPING": "Arresto",
+    "WITH_MESSAGES": "Con messaggi",
+    "UNKNOWN": "Sconosciuto"
+  }
+}

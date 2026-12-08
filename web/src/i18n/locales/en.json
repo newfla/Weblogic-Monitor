@@ -1,0 +1,88 @@
+{
+  "app": {
+    "title": "WebLogic JMS Monitor"
+  },
+  "login": {
+    "title": "Login",
+    "host": "Host",
+    "user": "Username",
+    "password": "Password",
+    "submit": "Login",
+    "error": "Connection error: {{error}}"
+  },
+  "sidebar": {
+    "servers": "Servers",
+    "bridges": "Bridges",
+    "queues": "JMS Queues",
+    "logout": "Logout",
+    "user": "User",
+    "host": "Host"
+  },
+  "servers": {
+    "title": "Server Status",
+    "refresh": "Refresh",
+    "name": "Name",
+    "state": "State",
+    "port": "Port",
+    "machine": "Machine",
+    "updated": "Updated"
+  },
+  "bridges": {
+    "title": "Bridge Status",
+    "refresh": "Refresh",
+    "name": "Name",
+    "server": "Server",
+    "state": "State"
+  },
+  "queues": {
+    "title": "JMS Queues",
+    "refresh": "Refresh",
+    "name": "Name",
+    "server": "Server",
+    "messages": "Messages",
+    "updated": "Updated",
+    "selectQueue": "Select a queue to view messages",
+    "messagesTitle": "Messages in queue: {{name}}",
+    "back": "Back",
+    "messageId": "JMS Message ID",
+    "header": "Header",
+    "body": "Message Body",
+    "showHeader": "Show header",
+    "showBody": "Show message body",
+    "noMessages": "No unconsumed messages found",
+    "selectAll": "Select all",
+    "moveSelected": "Move selected ({{count}})",
+    "moveModalTitle": "Move {{count}} message(s)",
+    "from": "From: {{name}} on {{server}}",
+    "to": "To:",
+    "selectTarget": "Select target queue",
+    "searchPlaceholder": "Search target queue...",
+    "noQueuesFound": "No queues found",
+    "cancel": "Cancel",
+    "confirmMove": "Confirm move",
+    "moving": "Moving...",
+    "moveSuccess": "Messages moved successfully",
+    "moveError": "Error moving messages: {{error}}",
+    "limitNotice": "Showing first 10,000 messages. For larger queues, repeat the operation.",
+    "pieChart": {
+      "title": "JMS Queues",
+      "label": "queue"
+    }
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "retry": "Retry",
+    "close": "Close"
+  },
+  "states": {
+    "RUNNING": "Running",
+    "ACTIVE": "Active",
+    "EMPTY": "Empty",
+    "SHUTDOWN": "Shutdown",
+    "STARTING": "Starting",
+    "STOPPING": "Stopping",
+    "WITH_MESSAGES": "With Messages",
+    "UNKNOWN": "Unknown"
+  }
+}
