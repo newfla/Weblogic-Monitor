@@ -93,6 +93,8 @@
     "STARTING": "Starting",
     "STOPPING": "Stopping",
     "WITH_MESSAGES": "With Messages",
-    "UNKNOWN": "Unknown"
+    "UNKNOWN": "Unknown",
+    "VUOTA": "Empty",
+    "CON_MESSAGGI": "With Messages"
   }
 }

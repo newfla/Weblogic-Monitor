@@ -5,12 +5,12 @@ const languages = [
   { code: 'it', label: 'Italiano', flag: '🇮🇹' },
 ]
 
-export default function LanguageSelector() {
+export default function LanguageSelector({ className = '', style = {} }) {
   const { i18n, language } = useTranslation()
   const current = languages.find((l) => l.code === language) || languages[0]
 
   return (
-    <div className="language-selector" style={{ position: 'relative', marginTop: '8px' }}>
+    <div className={`language-selector ${className}`} style={{ position: 'relative', marginTop: '8px', ...style }}>
       <button
         className="lang-trigger"
         onClick={() => i18n.changeLanguage(current.code === 'en' ? 'it' : 'en')}

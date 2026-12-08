@@ -56,7 +56,7 @@ export default function ServerList({ host, user, password }) {
         </button>
       </header>
 
-      <PieChart servers={servers} label="server" title={t('servers.title')} />
+      <PieChart servers={servers} label="server" title={t('servers.title')} loading={loading} />
 
       {error && <div className="error">{error}</div>}
 

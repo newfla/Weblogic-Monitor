@@ -123,12 +123,12 @@ export default function Sidebar({
           </div>
         )}
         {!collapsed && (
-          <LanguageSelector />
-        )}
-        {!collapsed && (
-          <button className="logout-btn" onClick={onLogout}>
-            {t('sidebar.logout')}
-          </button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <LanguageSelector />
+            <button className="logout-btn" onClick={onLogout} style={{ width: '100%' }}>
+              {t('sidebar.logout')}
+            </button>
+          </div>
         )}
       </div>
 

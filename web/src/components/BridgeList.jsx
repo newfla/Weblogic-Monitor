@@ -56,7 +56,7 @@ export default function BridgeList({ host, user, password }) {
         </button>
       </header>
 
-      <PieChart servers={bridges} label="bridge" title={t('bridges.title')} />
+      <PieChart servers={bridges} label="bridge" title={t('bridges.title')} loading={loading} />
 
       {error && <div className="error">{error}</div>}
 

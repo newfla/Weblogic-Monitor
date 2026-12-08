@@ -1,6 +1,6 @@
 import { useTranslation } from '@/i18n/useTranslation'
 
-export default function PieChart({ servers, label = 'server', title = 'Server Status' }) {
+export default function PieChart({ servers, label = 'server', title = 'Server Status', loading = false }) {
   const { t } = useTranslation()
   // Raggruppa per stato
   const counts = {}
@@ -9,9 +9,21 @@ export default function PieChart({ servers, label = 'server', title = 'Server St
   }
 
   const total = servers.length
+  if (loading) {
+    return (
+      <div className="pie-chart-container">
+        <h3 className="pie-chart-title">{title}</h3>
+        <div className="pie-chart-wrapper">
+          <div className="pie-chart-loading">{t('common.loading')}</div>
+        </div>
+      </div>
+    )
+  }
+
   if (total === 0) {
     return (
       <div className="pie-chart-container">
+        <h3 className="pie-chart-title">{title}</h3>
         <div className="pie-chart-empty">{t('pieChart.noData', { label })}</div>
       </div>
     )

@@ -93,6 +93,8 @@
     "STARTING": "Avvio",
     "STOPPING": "Arresto",
     "WITH_MESSAGES": "Con messaggi",
-    "UNKNOWN": "Sconosciuto"
+    "UNKNOWN": "Sconosciuto",
+    "VUOTA": "Vuota",
+    "CON_MESSAGGI": "Con messaggi"
   }
 }

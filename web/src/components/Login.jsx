@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { useTranslation } from '@/i18n/useTranslation'
+import LanguageSelector from './LanguageSelector'
 
 export default function Login({ onLogin }) {
   const { t } = useTranslation()
@@ -73,6 +74,7 @@ export default function Login({ onLogin }) {
           </button>
           {error && <div className="error">{error}</div>}
         </form>
+        <LanguageSelector style={{ marginTop: '24px' }} />
       </div>
     </div>
   )

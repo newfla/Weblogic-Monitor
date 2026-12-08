@@ -416,6 +416,7 @@ export default function JmsQueuesView({ host, user, password }) {
         servers={queuesWithState}
         label={t('queues.pieChart.label')}
         title={t('queues.pieChart.title')}
+        loading={loading}
       />
 
       {error && <div className="error">{error}</div>}
