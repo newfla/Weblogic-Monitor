@@ -356,7 +356,7 @@ nav li {
   gap: 24px;
   padding: 24px;
   overflow-y: auto;
-  position: relative; /* per centrare modal relativamente a questo container */
+  position: relative;
 }
 
 .loading {
@@ -378,7 +378,7 @@ nav li {
 }
 
 .section-header h1 {
-  font-size: 20px
+  font-size: 20px;
   font-weight: 600;
   color: #1e293b;
 }
@@ -558,48 +558,49 @@ table tr:hover {
   font-family: monospace;
   font-size: 12px;
   color: #1e40af;
-  word-break: break-all.
+  word-break: break-all;
 }
 
 .message-accordion {
   border: 1px solid #e2e8f0;
   border-radius: 6px;
-  margin-top: 4px.
+  margin-top: 4px;
 }
 
 .message-accordion summary {
   padding: 8px 12px;
-  font-size: 12px.
-  font-weight: 500.
-  color: #374151.
-  cursor: pointer.
-  list-style: none.
+  font-size: 12px;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+  list-style: none;
 }
 
 .message-accordion summary::-webkit-details-marker {
-  display: none.
+  display: none;
 }
 
 .message-accordion summary::after {
-  content: ' ▶'.
-  font-size: 10px.
-  color: #6b7280.
+  content: ' ▶';
+  font-size: 10px;
+  color: #6b7280;
 }
 
 .message-accordion[open] summary::after {
-  content: ' ▼'.
+  content: ' ▼';
 }
 
 .message-body {
-  padding: 12px.
-  font-family: monospace.
-  font-size: 11px.
-  color: #374151.
-  background: #f8fafc.
-  white-space: pre-wrap.
-  word-break: break-word.
-  border-top: 1px solid #e2e8f0.
-  margin: 0.
+  padding: 10px;
+  font-family: monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #374151;
+  background: #f8fafc;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-top: 1px solid #e2e8f0;
+  margin: 0;
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
@@ -614,65 +615,65 @@ table tr:hover {
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  animation: fadeIn 0.2s ease.
+  animation: fadeIn 0.2s ease;
 }
 
 .modal {
-  background: white.
-  border-radius: 8px.
-  padding: 24px.
-  min-width: 550px.
-  max-width: 90%.
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04).
-  animation: slideUp 0.2s ease.
+  background: white;
+  border-radius: 8px;
+  padding: 24px;
+  min-width: 550px;
+  max-width: 90%;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  animation: slideUp 0.2s ease;
 }
 
 .modal-header {
-  display: flex.
-  justify-content: space-between.
-  align-items: center.
-  margin-bottom: 16px.
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
 }
 
 .modal-header h3 {
-  margin: 0.
-  font-size: 1.125rem.
+  margin: 0;
+  font-size: 1.125rem;
 }
 
 .modal-close {
-  background: none.
-  border: none.
-  font-size: 1.5rem.
-  cursor: pointer.
-  color: #6b7280.
-  padding: 0 8px.
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #6b7280;
+  padding: 0 8px;
 }
 
 .modal-close:hover {
-  color: #111827.
+  color: #111827;
 }
 
 .modal-footer {
-  display: flex.
-  justify-content: flex-end.
-  gap: 8px.
-  margin-top: 16px.
-  padding-top: 16px.
-  border-top: 1px solid #e5e7eb.
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
 }
 
 .refresh-btn.primary {
-  background: #3b82f6.
-  color: white.
+  background: #3b82f6;
+  color: white;
 }
 
 .refresh-btn.primary:hover:not(:disabled) {
-  background: #2563eb.
+  background: #2563eb;
 }
 
 .refresh-btn:disabled {
-  opacity: 0.6.
-  cursor: not-allowed.
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 @keyframes fadeIn {
@@ -689,5 +690,5 @@ table tr:hover {
 .move-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 16px.
+  margin-top: 16px;
 }
