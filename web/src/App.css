@@ -251,17 +251,23 @@ nav li {
 }
 
 .logout-btn {
-  width: calc(100% - 48px);
-  margin: 16px 24px 8px;
+  width: 100%;
   padding: 10px;
   background: transparent;
-  color: #94a3b8;
-  border: 1px solid #334155;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
+  text-align: center;
 }
 
 .logout-btn:hover {
   background: #334155;
   color: #ffffff;
+  border-color: #475569;
 }
 
 .sidebar-footer {
