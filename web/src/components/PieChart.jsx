@@ -141,7 +141,7 @@ export default function PieChart({ servers, label = 'server', title = 'Server St
                 className="legend-color"
                 style={{ backgroundColor: slice.color }}
               />
-              <span className="legend-label">{t(`states.${slice.state}`)}</span>
+              <span className="legend-label">{t(`states.${slice.state.toUpperCase()}`)}</span>
               <span className="legend-value">{slice.count} ({slice.percent}%)</span>
             </div>
           ))}
