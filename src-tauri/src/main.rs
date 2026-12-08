@@ -10,7 +10,7 @@ fn main() {
         .from_env_lossy();
 
     if cfg!(debug_assertions) {
-        // In dev: debug solo per il nostro crate, info per le dipendenze (hyper, reqwest, ...)
+        // In dev: debug only for our crate, info for dependencies (hyper, reqwest, ...)
         env_filter = env_filter
             .add_directive("weblogic_monitor=debug".parse().unwrap());
     }
@@ -22,5 +22,5 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![login, get_servers, get_bridges, get_jms_queues, get_jms_messages, move_jms_messages])
         .run(tauri::generate_context!())
-        .expect("errore durante l'avvio di Tauri");
+        .expect("error during Tauri startup");
 }
