@@ -129,7 +129,8 @@ export default function Sidebar({
         </nav>
         {!collapsed && (
           <div className="user-info">
-            {t('sidebar.user')} <strong>{user}</strong> {t('sidebar.host')} <strong>{host}</strong>
+            <div>{t('sidebar.user')} <strong>{user}</strong></div>
+            <div>{t('sidebar.host')} <strong>{host}</strong></div>
           </div>
         )}
         {!collapsed && (

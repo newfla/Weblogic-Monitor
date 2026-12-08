@@ -1,15 +1,21 @@
 import { useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { useTranslation } from '@/i18n/useTranslation'
-import LanguageSelector from './LanguageSelector'
 
 export default function Login({ onLogin }) {
-  const { t } = useTranslation()
+  const { t, i18n, language } = useTranslation()
   const [host, setHost] = useState('')
   const [user, setUser] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  const languages = [
+    { code: 'en', label: 'English', flag: '🇺🇸' },
+    { code: 'it', label: 'Italiano', flag: '🇮🇹' },
+  ]
+
+  const currentLang = languages.find((l) => l.code === language) || languages[0]
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -28,6 +34,10 @@ export default function Login({ onLogin }) {
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleLanguageChange = () => {
+    i18n.changeLanguage(currentLang.code === 'en' ? 'it' : 'en')
   }
 
   return (
@@ -74,7 +84,14 @@ export default function Login({ onLogin }) {
           </button>
           {error && <div className="error">{error}</div>}
         </form>
-        <LanguageSelector style={{ marginTop: '24px' }} />
+        <button
+          className="login-lang-btn"
+          onClick={handleLanguageChange}
+          disabled={loading}
+        >
+          <span>{currentLang.flag}</span>
+          <span>{currentLang.label}</span>
+        </button>
       </div>
     </div>
   )

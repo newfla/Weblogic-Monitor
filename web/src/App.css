@@ -185,7 +185,7 @@ button {
   padding: 20px 24px;
   font-size: 18px;
   font-weight: 700;
-  color: #3b82f6;
+  color: #ffffff;
   border-bottom: 1px solid #334155;
 }
 
@@ -245,6 +245,9 @@ nav li {
   border-top: 1px solid #334155;
   word-break: break-all;
   margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .logout-btn {
@@ -273,8 +276,8 @@ nav li {
   width: 100%;
   padding: 10px;
   background: transparent;
-  color: #94a3b8;
-  border: 1px solid #334155;
+  color: #e2e8f0;
+  border: 1px solid #475569;
   border-radius: 6px;
   cursor: pointer;
   font-size: 14px;
@@ -294,6 +297,37 @@ nav li {
 }
 
 .sidebar-lang-btn:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+}
+
+/* Login page language selector */
+.login-lang-btn {
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-start;
+  transition: all 0.2s;
+  text-align: left;
+  margin-top: 24px;
+}
+
+.login-lang-btn:hover {
+  background: #334155;
+  color: #ffffff;
+  border-color: #475569;
+}
+
+.login-lang-btn:focus {
   outline: none;
   box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
 }
