@@ -280,6 +280,7 @@ nav li {
   gap: 24px;
   padding: 24px;
   overflow-y: auto;
+  position: relative; /* per centrare modal relativamente a questo container */
 }
 
 .loading {
@@ -527,11 +528,8 @@ table tr:hover {
 
 /* ---------- Modal styles ---------- */
 .modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: absolute;
+  inset: 0;
   background: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
@@ -544,8 +542,8 @@ table tr:hover {
   background: white;
   border-radius: 8px;
   padding: 24px;
-  min-width: 400px;
-  max-width: 90vw;
+  min-width: 550px;
+  max-width: 90%;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
   animation: slideUp 0.2s ease;
 }
