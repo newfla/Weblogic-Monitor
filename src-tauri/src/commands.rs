@@ -1,5 +1,5 @@
 use base64::Engine;
-use reqwest::header::{AUTHORIZATION, ACCEPT};
+use reqwest::header::{ACCEPT, AUTHORIZATION};
 use serde::{Deserialize, Serialize};
 use tauri::command;
 
@@ -57,7 +57,11 @@ async fn weblogic_get(
         .await
         .map_err(|e| format!("Failed to connect to WebLogic: {}", e))?;
 
-    tracing::debug!("[weblogic-monitor] GET {} -> HTTP {}", url, response.status().as_u16());
+    tracing::debug!(
+        "[weblogic-monitor] GET {} -> HTTP {}",
+        url,
+        response.status().as_u16()
+    );
 
     Ok(response)
 }
@@ -72,18 +76,35 @@ pub async fn login(host: String, user: String, password: String) -> CommandResul
     ];
 
     for path in endpoints {
-        tracing::info!("[weblogic-monitor] trying login endpoint: {}://{}{}", if host.contains("https") { "https" } else { "http" }, host, path);
+        tracing::info!(
+            "[weblogic-monitor] trying login endpoint: {}://{}{}",
+            if host.contains("https") {
+                "https"
+            } else {
+                "http"
+            },
+            host,
+            path
+        );
 
         match weblogic_get(&host, &user, &password, path).await {
             Ok(response) => {
                 let status = response.status();
-                tracing::info!("[weblogic-monitor] login endpoint {} returned HTTP {}", path, status.as_u16());
+                tracing::info!(
+                    "[weblogic-monitor] login endpoint {} returned HTTP {}",
+                    path,
+                    status.as_u16()
+                );
                 if status.is_success() {
                     return Ok("ok".to_string());
                 } else if status == reqwest::StatusCode::UNAUTHORIZED {
                     return Err("Invalid credentials".to_string());
                 } else {
-                    return Err(format!("WebLogic responded with HTTP error {} on {}", status.as_u16(), path));
+                    return Err(format!(
+                        "WebLogic responded with HTTP error {} on {}",
+                        status.as_u16(),
+                        path
+                    ));
                 }
             }
             Err(e) => {
@@ -113,10 +134,7 @@ pub async fn get_servers(
 
     let status = response.status();
     if !status.is_success() {
-        return Err(format!(
-            "Failed to get servers: HTTP {}",
-            status.as_u16()
-        ));
+        return Err(format!("Failed to get servers: HTTP {}", status.as_u16()));
     }
 
     let body: serde_json::Value = response
@@ -207,7 +225,12 @@ fn parse_bridges_for_server(
     let items = body
         .pointer("/items")
         .and_then(|v| v.as_array())
-        .ok_or_else(|| format!("WebLogic response for {} does not contain 'items'", server_name))?;
+        .ok_or_else(|| {
+            format!(
+                "WebLogic response for {} does not contain 'items'",
+                server_name
+            )
+        })?;
 
     let mut bridges: Vec<BridgeInfo> = Vec::new();
 
@@ -281,7 +304,11 @@ pub async fn get_bridges(
             server_name
         );
 
-        tracing::info!("[weblogic-monitor] trying bridge endpoint: http://{}{}", host, path);
+        tracing::info!(
+            "[weblogic-monitor] trying bridge endpoint: http://{}{}",
+            host,
+            path
+        );
 
         match weblogic_get(&host, &user, &password, &path).await {
             Ok(response) => {
@@ -304,11 +331,7 @@ pub async fn get_bridges(
                         server_name
                     );
                 } else {
-                    errors.push(format!(
-                        "{}: HTTP {}",
-                        server_name,
-                        status.as_u16()
-                    ));
+                    errors.push(format!("{}: HTTP {}", server_name, status.as_u16()));
                 }
             }
             Err(e) => {
@@ -323,10 +346,7 @@ pub async fn get_bridges(
     }
 
     if all_bridges.is_empty() && !errors.is_empty() {
-        return Err(format!(
-            "Failed to get bridges: {}",
-            errors.join(", ")
-        ));
+        return Err(format!("Failed to get bridges: {}", errors.join(", ")));
     }
 
     Ok(all_bridges)
@@ -396,7 +416,11 @@ async fn weblogic_post(
         .await
         .map_err(|e| format!("Failed to connect to WebLogic: {}", e))?;
 
-    tracing::debug!("[weblogic-monitor] POST {} -> HTTP {}", url, response.status().as_u16());
+    tracing::debug!(
+        "[weblogic-monitor] POST {} -> HTTP {}",
+        url,
+        response.status().as_u16()
+    );
 
     Ok(response)
 }
@@ -416,9 +440,7 @@ fn extract_jms_server_refs(body: serde_json::Value) -> Vec<JmsServerRef> {
         .iter()
         .filter_map(|item| {
             let name = item.pointer("/name").and_then(|v| v.as_str())?;
-            let href = item
-                .pointer("/links/0/href")
-                .and_then(|v| v.as_str())?;
+            let href = item.pointer("/links/0/href").and_then(|v| v.as_str())?;
             Some(JmsServerRef {
                 name: name.to_string(),
                 href: href.to_string(),
@@ -455,7 +477,7 @@ fn parse_jms_queues_from_items(
         let jndi_name = item
             .pointer("/links/0/href")
             .and_then(|v| v.as_str())
-            .and_then(|href| href.split('/').next_back())  // last part of URL
+            .and_then(|href| href.split('/').next_back()) // last part of URL
             .or_else(|| item.pointer("/jndiName").and_then(|v| v.as_str()))
             .unwrap_or(&name)
             .to_string();
@@ -534,19 +556,26 @@ pub async fn get_jms_queues(
         } else {
             format!("http://{}{}", host, jms_servers_path)
         };
-        tracing::info!("[weblogic-monitor] trying JMSServers endpoint: {}", jms_servers_url);
+        tracing::info!(
+            "[weblogic-monitor] trying JMSServers endpoint: {}",
+            jms_servers_url
+        );
 
-        let jms_servers_response = match weblogic_get(&host, &user, &password, &jms_servers_path).await {
-            Ok(r) => r,
-            Err(e) => {
-                errors.push(format!("{}: {} on JMSServers", server_name, e));
-                continue;
-            }
-        };
+        let jms_servers_response =
+            match weblogic_get(&host, &user, &password, &jms_servers_path).await {
+                Ok(r) => r,
+                Err(e) => {
+                    errors.push(format!("{}: {} on JMSServers", server_name, e));
+                    continue;
+                }
+            };
 
         let jms_servers_status = jms_servers_response.status();
         if jms_servers_status.as_u16() == 404 {
-            tracing::info!("[weblogic-monitor] server {} has no JMSServers (HTTP 404)", server_name);
+            tracing::info!(
+                "[weblogic-monitor] server {} has no JMSServers (HTTP 404)",
+                server_name
+            );
             continue;
         }
         if !jms_servers_status.is_success() {
@@ -561,7 +590,10 @@ pub async fn get_jms_queues(
         let jms_servers_body: serde_json::Value = match jms_servers_response.json().await {
             Ok(b) => b,
             Err(e) => {
-                errors.push(format!("Error parsing JMSServers for {}: {}", server_name, e));
+                errors.push(format!(
+                    "Error parsing JMSServers for {}: {}",
+                    server_name, e
+                ));
                 continue;
             }
         };
@@ -579,7 +611,10 @@ pub async fn get_jms_queues(
             let href = jms_server.href.trim_end_matches('/');
             let destinations_url = format!("{}/destinations", href);
 
-            tracing::info!("[weblogic-monitor] trying JMSDestinations endpoint: {}", destinations_url);
+            tracing::info!(
+                "[weblogic-monitor] trying JMSDestinations endpoint: {}",
+                destinations_url
+            );
 
             match weblogic_get(&host, &user, &password, &destinations_url).await {
                 Ok(response) => {
@@ -588,7 +623,10 @@ pub async fn get_jms_queues(
                         let body: serde_json::Value = match response.json().await {
                             Ok(b) => b,
                             Err(e) => {
-                                errors.push(format!("Error parsing destinations for {}: {}", jms_server.name, e));
+                                errors.push(format!(
+                                    "Error parsing destinations for {}: {}",
+                                    jms_server.name, e
+                                ));
                                 continue;
                             }
                         };
@@ -600,10 +638,22 @@ pub async fn get_jms_queues(
                             .unwrap_or(&empty_items);
 
                         // Clean names: keep only what's to the right of the last '@'.
-                        let server_name_clean = server_name.rsplit('@').next().unwrap_or(server_name.as_str());
-                        let jms_server_name_clean = jms_server.name.rsplit('@').next().unwrap_or(jms_server.name.as_str());
+                        let server_name_clean = server_name
+                            .rsplit('@')
+                            .next()
+                            .unwrap_or(server_name.as_str());
+                        let jms_server_name_clean = jms_server
+                            .name
+                            .rsplit('@')
+                            .next()
+                            .unwrap_or(jms_server.name.as_str());
                         let server_label = jms_server_name_clean.to_string();
-                        let queues = parse_jms_queues_from_items(items, &server_label, server_name_clean, &jms_server.name);
+                        let queues = parse_jms_queues_from_items(
+                            items,
+                            &server_label,
+                            server_name_clean,
+                            &jms_server.name,
+                        );
                         all_queues.extend(queues);
                     } else if status == reqwest::StatusCode::UNAUTHORIZED {
                         return Err("Invalid credentials".to_string());
@@ -622,9 +672,7 @@ pub async fn get_jms_queues(
                 Err(e) => {
                     errors.push(format!(
                         "{}/JMS server {}: {} on destinations",
-                        server_name,
-                        jms_server.name,
-                        e
+                        server_name, jms_server.name, e
                     ));
                 }
             }
@@ -632,10 +680,7 @@ pub async fn get_jms_queues(
     }
 
     if all_queues.is_empty() && !errors.is_empty() {
-        return Err(format!(
-            "Failed to get JMS queues: {}",
-            errors.join(", ")
-        ));
+        return Err(format!("Failed to get JMS queues: {}", errors.join(", ")));
     }
 
     Ok(all_queues)
@@ -701,7 +746,11 @@ pub async fn get_jms_messages(
     for id_value in message_ids {
         let jms_message_id = id_value
             .as_str()
-            .or_else(|| id_value.pointer("/header/jmsMessageID").and_then(|v| v.as_str()))
+            .or_else(|| {
+                id_value
+                    .pointer("/header/jmsMessageID")
+                    .and_then(|v| v.as_str())
+            })
             .or_else(|| id_value.pointer("/JMSMessageID").and_then(|v| v.as_str()))
             .unwrap_or("unknown")
             .to_string();
@@ -757,7 +806,7 @@ pub async fn move_jms_messages(
     full_name: String,
     queue_name: String,
     // Target queue
-    destination_id: String,  // destinationID for moveMessages operation (extracted from destinationID field)
+    destination_id: String, // destinationID for moveMessages operation (extracted from destinationID field)
     // Messages to move
     message_ids: Vec<String>,
 ) -> CommandResult<String> {
@@ -786,8 +835,19 @@ pub async fn move_jms_messages(
 
     let timeout = 30000; // 30 seconds
 
-    tracing::info!("[weblogic-monitor] move_jms_messages: {} -> {} ({} messages)", queue_name, destination_id, message_ids.len());
-    tracing::debug!("[weblogic-monitor] POST {} selector={} destinationID={} timeout={}", move_path, selector, destination_id, timeout);
+    tracing::info!(
+        "[weblogic-monitor] move_jms_messages: {} -> {} ({} messages)",
+        queue_name,
+        destination_id,
+        message_ids.len()
+    );
+    tracing::debug!(
+        "[weblogic-monitor] POST {} selector={} destinationID={} timeout={}",
+        move_path,
+        selector,
+        destination_id,
+        timeout
+    );
 
     let response = weblogic_post(
         &host,
@@ -805,7 +865,11 @@ pub async fn move_jms_messages(
     if !response.status().is_success() {
         let status = response.status().as_u16();
         let error_body = response.text().await.unwrap_or_default();
-        tracing::error!("[weblogic-monitor] moveMessages failed HTTP {}: {}", status, error_body);
+        tracing::error!(
+            "[weblogic-monitor] moveMessages failed HTTP {}: {}",
+            status,
+            error_body
+        );
         return Err(format!(
             "Failed to move messages from {} to {}: HTTP {} - {}",
             queue_name, destination_id, status, error_body

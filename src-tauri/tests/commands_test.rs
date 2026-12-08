@@ -3,7 +3,7 @@
 // by testing input validation and error handling paths.
 
 use weblogic_monitor::commands::{
-    login, get_servers, get_bridges, get_jms_queues, get_jms_messages, move_jms_messages,
+    get_bridges, get_jms_messages, get_jms_queues, get_servers, login, move_jms_messages,
 };
 
 // Tests for commands that have explicit input validation
@@ -19,7 +19,8 @@ async fn test_move_jms_messages_empty_message_ids() {
         "MyQueue".to_string(),
         "jms.module.Queue2".to_string(),
         vec![], // empty
-    ).await;
+    )
+    .await;
     assert!(result.is_err());
     let err = result.unwrap_err();
     assert!(err.to_lowercase().contains("at least one message"));
@@ -37,10 +38,13 @@ async fn test_move_jms_messages_empty_destination_id() {
         "MyQueue".to_string(),
         "".to_string(), // empty destination_id
         vec!["ID:123".to_string()],
-    ).await;
+    )
+    .await;
     assert!(result.is_err());
     let err = result.unwrap_err();
-    assert!(err.to_lowercase().contains("target destination is required"));
+    assert!(err
+        .to_lowercase()
+        .contains("target destination is required"));
 }
 
 #[tokio::test]
@@ -55,10 +59,13 @@ async fn test_move_jms_messages_whitespace_destination_id() {
         "MyQueue".to_string(),
         "   ".to_string(), // whitespace only
         vec!["ID:123".to_string()],
-    ).await;
+    )
+    .await;
     assert!(result.is_err());
     let err = result.unwrap_err();
-    assert!(err.to_lowercase().contains("target destination is required"));
+    assert!(err
+        .to_lowercase()
+        .contains("target destination is required"));
 }
 
 // Tests for commands that attempt HTTP connection (no input validation for empty strings)
@@ -70,11 +77,16 @@ async fn test_login_empty_host_attempts_connection() {
         "".to_string(),
         "weblogic".to_string(),
         "password".to_string(),
-    ).await;
+    )
+    .await;
     assert!(result.is_err());
     let err = result.unwrap_err();
     // Empty host leads to DNS error or connection failure
-    assert!(err.to_lowercase().contains("unable to reach") || err.to_lowercase().contains("failed to connect") || err.to_lowercase().contains("dns"));
+    assert!(
+        err.to_lowercase().contains("unable to reach")
+            || err.to_lowercase().contains("failed to connect")
+            || err.to_lowercase().contains("dns")
+    );
 }
 
 #[tokio::test]
@@ -83,11 +95,16 @@ async fn test_login_with_invalid_host_attempts_connection() {
         "invalid-host-that-does-not-exist:7001".to_string(),
         "weblogic".to_string(),
         "password".to_string(),
-    ).await;
+    )
+    .await;
     assert!(result.is_err());
     let err = result.unwrap_err();
     // Invalid host leads to DNS error or connection failure
-    assert!(err.to_lowercase().contains("unable to reach") || err.to_lowercase().contains("failed to connect") || err.to_lowercase().contains("dns"));
+    assert!(
+        err.to_lowercase().contains("unable to reach")
+            || err.to_lowercase().contains("failed to connect")
+            || err.to_lowercase().contains("dns")
+    );
 }
 
 #[tokio::test]
@@ -96,10 +113,16 @@ async fn test_get_servers_with_invalid_host() {
         "invalid-host-that-does-not-exist:7001".to_string(),
         "weblogic".to_string(),
         "password".to_string(),
-    ).await;
+    )
+    .await;
     assert!(result.is_err());
     let err = result.unwrap_err();
-    assert!(err.to_lowercase().contains("failed to get") || err.to_lowercase().contains("failed to connect") || err.to_lowercase().contains("unable to reach") || err.to_lowercase().contains("dns"));
+    assert!(
+        err.to_lowercase().contains("failed to get")
+            || err.to_lowercase().contains("failed to connect")
+            || err.to_lowercase().contains("unable to reach")
+            || err.to_lowercase().contains("dns")
+    );
 }
 
 #[tokio::test]
@@ -108,10 +131,16 @@ async fn test_get_bridges_with_invalid_host() {
         "invalid-host-that-does-not-exist:7001".to_string(),
         "weblogic".to_string(),
         "password".to_string(),
-    ).await;
+    )
+    .await;
     assert!(result.is_err());
     let err = result.unwrap_err();
-    assert!(err.to_lowercase().contains("failed to get") || err.to_lowercase().contains("failed to connect") || err.to_lowercase().contains("unable to reach") || err.to_lowercase().contains("dns"));
+    assert!(
+        err.to_lowercase().contains("failed to get")
+            || err.to_lowercase().contains("failed to connect")
+            || err.to_lowercase().contains("unable to reach")
+            || err.to_lowercase().contains("dns")
+    );
 }
 
 #[tokio::test]
@@ -120,10 +149,16 @@ async fn test_get_jms_queues_with_invalid_host() {
         "invalid-host-that-does-not-exist:7001".to_string(),
         "weblogic".to_string(),
         "password".to_string(),
-    ).await;
+    )
+    .await;
     assert!(result.is_err());
     let err = result.unwrap_err();
-    assert!(err.to_lowercase().contains("failed to get") || err.to_lowercase().contains("failed to connect") || err.to_lowercase().contains("unable to reach") || err.to_lowercase().contains("dns"));
+    assert!(
+        err.to_lowercase().contains("failed to get")
+            || err.to_lowercase().contains("failed to connect")
+            || err.to_lowercase().contains("unable to reach")
+            || err.to_lowercase().contains("dns")
+    );
 }
 
 #[tokio::test]
@@ -136,10 +171,16 @@ async fn test_get_jms_messages_with_invalid_host() {
         "MyQueue".to_string(),
         "AdminServer".to_string(),
         "JMSServer1".to_string(),
-    ).await;
+    )
+    .await;
     assert!(result.is_err());
     let err = result.unwrap_err();
-    assert!(err.to_lowercase().contains("failed to get messages") || err.to_lowercase().contains("failed to connect") || err.to_lowercase().contains("unable to reach") || err.to_lowercase().contains("dns"));
+    assert!(
+        err.to_lowercase().contains("failed to get messages")
+            || err.to_lowercase().contains("failed to connect")
+            || err.to_lowercase().contains("unable to reach")
+            || err.to_lowercase().contains("dns")
+    );
 }
 
 #[tokio::test]
@@ -154,10 +195,16 @@ async fn test_move_jms_messages_with_invalid_host() {
         "MyQueue".to_string(),
         "jms.module.Queue2".to_string(),
         vec!["ID:123".to_string()],
-    ).await;
+    )
+    .await;
     assert!(result.is_err());
     let err = result.unwrap_err();
-    assert!(err.to_lowercase().contains("failed to move messages") || err.to_lowercase().contains("failed to connect") || err.to_lowercase().contains("unable to reach") || err.to_lowercase().contains("dns"));
+    assert!(
+        err.to_lowercase().contains("failed to move messages")
+            || err.to_lowercase().contains("failed to connect")
+            || err.to_lowercase().contains("unable to reach")
+            || err.to_lowercase().contains("dns")
+    );
 }
 
 // Test that commands return proper error for unreachable server (connection refused)
@@ -167,11 +214,16 @@ async fn test_login_connection_refused() {
         "localhost:7001".to_string(), // assuming no server running on 7001
         "weblogic".to_string(),
         "password".to_string(),
-    ).await;
+    )
+    .await;
     assert!(result.is_err());
     let err = result.unwrap_err();
     // Connection refused or unable to reach
-    assert!(err.to_lowercase().contains("unable to reach") || err.to_lowercase().contains("failed to connect") || err.to_lowercase().contains("connection refused"));
+    assert!(
+        err.to_lowercase().contains("unable to reach")
+            || err.to_lowercase().contains("failed to connect")
+            || err.to_lowercase().contains("connection refused")
+    );
 }
 
 #[tokio::test]
@@ -180,8 +232,13 @@ async fn test_get_servers_connection_refused() {
         "localhost:7001".to_string(),
         "weblogic".to_string(),
         "password".to_string(),
-    ).await;
+    )
+    .await;
     assert!(result.is_err());
     let err = result.unwrap_err();
-    assert!(err.to_lowercase().contains("failed to get") || err.to_lowercase().contains("failed to connect") || err.to_lowercase().contains("connection refused"));
+    assert!(
+        err.to_lowercase().contains("failed to get")
+            || err.to_lowercase().contains("failed to connect")
+            || err.to_lowercase().contains("connection refused")
+    );
 }

@@ -2,7 +2,9 @@
 
 mod commands;
 
-use commands::{login, get_servers, get_bridges, get_jms_queues, get_jms_messages, move_jms_messages};
+use commands::{
+    get_bridges, get_jms_messages, get_jms_queues, get_servers, login, move_jms_messages,
+};
 
 fn main() {
     let mut env_filter = tracing_subscriber::EnvFilter::builder()
@@ -11,16 +13,20 @@ fn main() {
 
     if cfg!(debug_assertions) {
         // In dev: debug only for our crate, info for dependencies (hyper, reqwest, ...)
-        env_filter = env_filter
-            .add_directive("weblogic_monitor=debug".parse().unwrap());
+        env_filter = env_filter.add_directive("weblogic_monitor=debug".parse().unwrap());
     }
 
-    tracing_subscriber::fmt()
-        .with_env_filter(env_filter)
-        .init();
+    tracing_subscriber::fmt().with_env_filter(env_filter).init();
 
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![login, get_servers, get_bridges, get_jms_queues, get_jms_messages, move_jms_messages])
+        .invoke_handler(tauri::generate_handler![
+            login,
+            get_servers,
+            get_bridges,
+            get_jms_queues,
+            get_jms_messages,
+            move_jms_messages
+        ])
         .run(tauri::generate_context!())
         .expect("error during Tauri startup");
 }
