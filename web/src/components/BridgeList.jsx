@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import PieChart from './PieChart'
+import { useTranslation } from '@/i18n/useTranslation'
 
 export default function BridgeList({ host, user, password }) {
+  const { t } = useTranslation()
   const [bridges, setBridges] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -43,22 +45,22 @@ export default function BridgeList({ host, user, password }) {
     return 0
   })
 
-  const now = new Date().toLocaleString('it-IT')
+  const now = new Date().toLocaleString()
 
   return (
     <section className="servers-view">
       <header className="section-header">
-        <h1>Stato Bridge</h1>
+        <h1>{t('bridges.title')}</h1>
         <button className="refresh-btn" onClick={loadBridges}>
-          Aggiorna
+          {t('bridges.refresh')}
         </button>
       </header>
 
-      <PieChart servers={bridges} label="bridge" title="Stato Bridge" />
+      <PieChart servers={bridges} label="bridge" title={t('bridges.title')} />
 
       {error && <div className="error">{error}</div>}
 
-      {loading && <div className="loading">Caricamento bridge...</div>}
+      {loading && <div className="loading">{t('common.loading')}</div>}
 
       {!loading && !error && (
         <table className="servers-table">
@@ -68,21 +70,21 @@ export default function BridgeList({ host, user, password }) {
                 onClick={() => handleSort('name')}
                 className={`sortable ${sortField === 'name' ? 'sorted' : ''}`}
               >
-                Nome {sortField === 'name' ? (sortAsc ? '▲' : '▼') : '↕'}
+                {t('bridges.name')} {sortField === 'name' ? (sortAsc ? '▲' : '▼') : '↕'}
               </th>
               <th
                 onClick={() => handleSort('server')}
                 className={`sortable ${sortField === 'server' ? 'sorted' : ''}`}
               >
-                Server {sortField === 'server' ? (sortAsc ? '▲' : '▼') : '↕'}
+                {t('bridges.server')} {sortField === 'server' ? (sortAsc ? '▲' : '▼') : '↕'}
               </th>
               <th
                 onClick={() => handleSort('state')}
                 className={`sortable ${sortField === 'state' ? 'sorted' : ''}`}
               >
-                Stato {sortField === 'state' ? (sortAsc ? '▲' : '▼') : '↕'}
+                {t('bridges.state')} {sortField === 'state' ? (sortAsc ? '▲' : '▼') : '↕'}
               </th>
-              <th>Aggiornamento</th>
+              <th>{t('bridges.updated')}</th>
             </tr>
           </thead>
           <tbody>
@@ -92,7 +94,7 @@ export default function BridgeList({ host, user, password }) {
                 <td>{b.server.replace(/^@/, '')}</td>
                 <td>
                   <span className={`badge badge-${b.state.toLowerCase()}`}>
-                    {b.state}
+                    {t(`states.${b.state}`)}
                   </span>
                 </td>
                 <td>{now}</td>

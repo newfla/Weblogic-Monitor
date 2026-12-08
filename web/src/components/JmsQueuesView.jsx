@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import PieChart from './PieChart'
+import { useTranslation } from '@/i18n/useTranslation'
 
 export default function JmsQueuesView({ host, user, password }) {
+  const { t } = useTranslation()
   const [queues, setQueues] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -63,7 +65,7 @@ export default function JmsQueuesView({ host, user, password }) {
     return 0
   })
 
-  const now = new Date().toLocaleString('it-IT')
+  const now = new Date().toLocaleString()
 
   const handleSelectQueue = (queue) => {
     setSelectedQueue(queue)
@@ -130,7 +132,7 @@ export default function JmsQueuesView({ host, user, password }) {
       (q) => q.name !== selectedQueue.name && q.jms_server === selectedQueue.jms_server
     )
     if (targetQueues.length === 0) {
-      alert('Nessuna coda destinazione disponibile sullo stesso JMS Server')
+      alert(t('queues.noTargetQueues'))
       return
     }
     setMoveError('')
@@ -192,6 +194,7 @@ export default function JmsQueuesView({ host, user, password }) {
     moveLoading,
     moveError,
   }) => {
+    const { t: tModal } = useTranslation()
     if (!isOpen) return null
 
     // Filtra per stesso jms_server ed escludi sorgente
@@ -219,14 +222,14 @@ export default function JmsQueuesView({ host, user, password }) {
       <div className="modal-overlay" onClick={onClose}>
         <div className="modal" onClick={(e) => e.stopPropagation()}>
           <div className="modal-header">
-            <h3>Sposta {selectedMessageIds.size} messaggio/i</h3>
+            <h3>{tModal('queues.moveModalTitle', { count: selectedMessageIds.size })}</h3>
             <button className="modal-close" onClick={onClose}>
               ×
             </button>
           </div>
           <div className="modal-body">
-            <p>Da: <strong>{sourceQueue.name}</strong> su <strong>{sourceQueue.server}</strong></p>
-            <p>A:</p>
+            <p>{tModal('queues.from', { name: sourceQueue.name, server: sourceQueue.server })}</p>
+            <p>{tModal('queues.to')}</p>
             <div className="searchable-select" style={{ position: 'relative' }}>
               <input
                 type="text"
@@ -239,7 +242,7 @@ export default function JmsQueuesView({ host, user, password }) {
                   }
                 }}
                 onFocus={() => setDropdownOpen(true)}
-                placeholder="Cerca coda destinazione..."
+                placeholder={tModal('queues.searchPlaceholder')}
                 disabled={moveLoading}
                 style={{ width: '100%', padding: '8px 12px', marginBottom: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px' }}
               />
@@ -247,7 +250,7 @@ export default function JmsQueuesView({ host, user, password }) {
                 <div className="searchable-select-dropdown" style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: '4px', maxHeight: '200px', overflowY: 'auto', background: 'white', border: '1px solid #d1d5db', borderRadius: '6px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)', zIndex: 1000 }}>
                   {filteredQueues.length === 0 ? (
                     <div style={{ padding: '12px', color: '#6b7280', fontSize: '13px', textAlign: 'center' }}>
-                      Nessuna coda trovata
+                      {tModal('queues.noQueuesFound')}
                     </div>
                   ) : (
                     filteredQueues.map((q) => (
@@ -272,14 +275,14 @@ export default function JmsQueuesView({ host, user, password }) {
           </div>
           <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
             <button className="refresh-btn" onClick={onClose} disabled={moveLoading}>
-              Annulla
+              {tModal('queues.cancel')}
             </button>
             <button
               className="refresh-btn primary"
               onClick={onConfirm}
               disabled={moveLoading || !moveTargetQueue}
             >
-              {moveLoading ? 'Spostamento...' : 'Conferma spostamento'}
+              {moveLoading ? tModal('queues.moving') : tModal('queues.confirmMove')}
             </button>
           </div>
         </div>
@@ -293,14 +296,14 @@ export default function JmsQueuesView({ host, user, password }) {
       <section className="servers-view">
         <header className="section-header">
           <button className="refresh-btn" onClick={handleBack}>
-            ← Indietro
+            ← {t('queues.back')}
           </button>
-          <h1>Messaggi in coda: {selectedQueue.name}</h1>
+          <h1>{t('queues.messagesTitle', { name: selectedQueue.name })}</h1>
         </header>
 
         {messagesError && <div className="error">{messagesError}</div>}
 
-        {messagesLoading && <div className="loading">Caricamento messaggi...</div>}
+        {messagesLoading && <div className="loading">{t('common.loading')}</div>}
 
         {!messagesLoading && !messagesError && (
           <>
@@ -317,15 +320,15 @@ export default function JmsQueuesView({ host, user, password }) {
                       ></input>
                     )}
                   </th>
-                  <th>JMS Message ID</th>
-                  <th>Header</th>
-                  <th>Corpo messaggio</th>
+                  <th>{t('queues.messageId')}</th>
+                  <th>{t('queues.header')}</th>
+                  <th>{t('queues.body')}</th>
                 </tr>
               </thead>
               <tbody>
                 {messages.length === 0 && (
                   <tr>
-                    <td colSpan="4">Nessun messaggio non consumato trovato.</td>
+                    <td colSpan="4">{t('queues.noMessages')}</td>
                   </tr>
                 )}
                 {messages.map((m) => (
@@ -342,21 +345,21 @@ export default function JmsQueuesView({ host, user, password }) {
                     </td>
                     <td>
                       <details className="message-accordion">
-                        <summary>Mostra header</summary>
+                        <summary>{t('queues.showHeader')}</summary>
                         {m.error ? (
                           <div className="error">{m.error}</div>
                         ) : (
-                          <pre className="message-body">{m.header ? JSON.stringify(JSON.parse(m.header), null, 2) : 'Nessun header'}</pre>
+                          <pre className="message-body">{m.header ? JSON.stringify(JSON.parse(m.header), null, 2) : t('queues.noHeader')}</pre>
                         )}
                       </details>
                     </td>
                     <td>
                       <details className="message-accordion">
-                        <summary>Mostra corpo messaggio</summary>
+                        <summary>{t('queues.showBody')}</summary>
                         {m.error ? (
                           <div className="error">{m.error}</div>
                         ) : (
-                          <pre className="message-body">{m.body}</pre>
+                          <pre className="message-body">{m.body || t('queues.noBody')}</pre>
                         )}
                       </details>
                     </td>
@@ -372,14 +375,14 @@ export default function JmsQueuesView({ host, user, password }) {
                 onClick={handleMoveClick}
                 disabled={moveLoading || selectedMessageIds.size === 0}
               >
-                Sposta selezionati ({selectedMessageIds.size})
+                {t('queues.moveSelected', { count: selectedMessageIds.size })}
               </button>
             </div>
 
             {/* 10k limit notice */}
             {messages.length >= 10000 && (
               <p style={{ marginTop: '12px', padding: '8px', background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: '4px', fontSize: '0.875rem', color: '#92400e' }}>
-                ⚠ Visualizzati primi 10.000 messaggi. Per code più grandi, ripetere l'operazione.
+                ⚠ {t('queues.limitNotice')}
               </p>
             )}
           </>)}
@@ -403,26 +406,26 @@ export default function JmsQueuesView({ host, user, password }) {
   return (
     <section className="servers-view">
       <header className="section-header">
-        <h1>Stato Code JMS</h1>
+        <h1>{t('queues.title')}</h1>
         <button className="refresh-btn" onClick={loadQueues}>
-          Aggiorna
+          {t('queues.refresh')}
         </button>
       </header>
 
       <PieChart
         servers={queuesWithState}
-        label="coda"
-        title="Code JMS"
+        label={t('queues.pieChart.label')}
+        title={t('queues.pieChart.title')}
       />
 
       {error && <div className="error">{error}</div>}
 
-      {loading && <div className="loading">Caricamento code JMS...</div>}
+      {loading && <div className="loading">{t('common.loading')}</div>}
 
       {!loading && !error && (
         <div className="queues-list-wrapper">
           <p className="queue-summary">
-            {queues.length} code totali • {queuesWithMessages.length} con messaggi non consumati • {emptyQueuesCount} vuote
+            {queues.length} {t('queues.total')} • {queuesWithMessages.length} {t('queues.withMessages')} • {emptyQueuesCount} {t('queues.empty')}
           </p>
 
           <table className="servers-table">
@@ -432,27 +435,27 @@ export default function JmsQueuesView({ host, user, password }) {
                   onClick={() => handleSort('name')}
                   className={`sortable ${sortField === 'name' ? 'sorted' : ''}`}
                 >
-                  Nome {sortField === 'name' ? (sortAsc ? '▲' : '▼') : '↕'}
+                  {t('queues.name')} {sortField === 'name' ? (sortAsc ? '▲' : '▼') : '↕'}
                 </th>
                 <th
                   onClick={() => handleSort('server')}
                   className={`sortable ${sortField === 'server' ? 'sorted' : ''}`}
                 >
-                  Server {sortField === 'server' ? (sortAsc ? '▲' : '▼') : '↕'}
+                  {t('queues.server')} {sortField === 'server' ? (sortAsc ? '▲' : '▼') : '↕'}
                 </th>
                 <th
                   onClick={() => handleSort('messages_count')}
                   className={`sortable ${sortField === 'messages_count' ? 'sorted' : ''}`}
                 >
-                  Messaggi {sortField === 'messages_count' ? (sortAsc ? '▲' : '▼') : '↕'}
+                  {t('queues.messages')} {sortField === 'messages_count' ? (sortAsc ? '▲' : '▼') : '↕'}
                 </th>
-                <th>Aggiornamento</th>
+                <th>{t('queues.updated')}</th>
               </tr>
             </thead>
             <tbody>
               {sortedQueues.length === 0 && (
                 <tr>
-                  <td colSpan="4">Nessuna coda con messaggi non consumati.</td>
+                  <td colSpan="4">{t('queues.noQueuesWithMessages')}</td>
                 </tr>
               )}
               {sortedQueues.map((q) => (

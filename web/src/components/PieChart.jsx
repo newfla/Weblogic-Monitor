@@ -1,4 +1,7 @@
-export default function PieChart({ servers, label = 'server', title = 'Stato Server' }) {
+import { useTranslation } from '@/i18n/useTranslation'
+
+export default function PieChart({ servers, label = 'server', title = 'Server Status' }) {
+  const { t } = useTranslation()
   // Raggruppa per stato
   const counts = {}
   for (const s of servers) {
@@ -9,7 +12,7 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
   if (total === 0) {
     return (
       <div className="pie-chart-container">
-        <div className="pie-chart-empty">Nessun {label} da visualizzare</div>
+        <div className="pie-chart-empty">{t('pieChart.noData', { label })}</div>
       </div>
     )
   }
@@ -126,7 +129,7 @@ export default function PieChart({ servers, label = 'server', title = 'Stato Ser
                 className="legend-color"
                 style={{ backgroundColor: slice.color }}
               />
-              <span className="legend-label">{slice.state.replace(/_/g, ' ')}</span>
+              <span className="legend-label">{t(`states.${slice.state}`)}</span>
               <span className="legend-value">{slice.count} ({slice.percent}%)</span>
             </div>
           ))}

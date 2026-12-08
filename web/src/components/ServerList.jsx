@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import PieChart from './PieChart'
+import { useTranslation } from '@/i18n/useTranslation'
 
 export default function ServerList({ host, user, password }) {
+  const { t } = useTranslation()
   const [servers, setServers] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -43,22 +45,22 @@ export default function ServerList({ host, user, password }) {
     return 0
   })
 
-  const now = new Date().toLocaleString('it-IT')
+  const now = new Date().toLocaleString()
 
   return (
     <section className="servers-view">
       <header className="section-header">
-        <h1>Stato Server</h1>
+        <h1>{t('servers.title')}</h1>
         <button className="refresh-btn" onClick={loadServers}>
-          Aggiorna
+          {t('servers.refresh')}
         </button>
       </header>
 
-      <PieChart servers={servers} />
+      <PieChart servers={servers} label="server" title={t('servers.title')} />
 
       {error && <div className="error">{error}</div>}
 
-      {loading && <div className="loading">Caricamento server...</div>}
+      {loading && <div className="loading">{t('common.loading')}</div>}
 
       {!loading && !error && (
         <table className="servers-table">
@@ -68,15 +70,15 @@ export default function ServerList({ host, user, password }) {
                 onClick={() => handleSort('name')}
                 className={`sortable ${sortField === 'name' ? 'sorted' : ''}`}
               >
-                Nome {sortField === 'name' ? (sortAsc ? '▲' : '▼') : '↕'}
+                {t('servers.name')} {sortField === 'name' ? (sortAsc ? '▲' : '▼') : '↕'}
               </th>
               <th
                 onClick={() => handleSort('state')}
                 className={`sortable ${sortField === 'state' ? 'sorted' : ''}`}
               >
-                Stato {sortField === 'state' ? (sortAsc ? '▲' : '▼') : '↕'}
+                {t('servers.state')} {sortField === 'state' ? (sortAsc ? '▲' : '▼') : '↕'}
               </th>
-              <th>Aggiornamento</th>
+              <th>{t('servers.updated')}</th>
             </tr>
           </thead>
           <tbody>
@@ -85,7 +87,7 @@ export default function ServerList({ host, user, password }) {
                 <td>{s.name}</td>
                 <td>
                   <span className={`badge badge-${s.state.toLowerCase()}`}>
-                    {s.state}
+                    {t(`states.${s.state}`)}
                   </span>
                 </td>
                 <td>{now}</td>

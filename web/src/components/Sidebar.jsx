@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import { useTranslation } from '@/i18n/useTranslation'
+import LanguageSelector from './LanguageSelector'
 
 const MIN_SIDEBAR_WIDTH = 200
 const MAX_SIDEBAR_WIDTH = 500
@@ -15,6 +17,7 @@ export default function Sidebar({
   activeView,
   onViewChange,
 }) {
+  const { t } = useTranslation()
   const [isResizing, setIsResizing] = useState(false)
   const handleRef = useRef(null)
 
@@ -62,14 +65,14 @@ export default function Sidebar({
       <button
         className="hamburger"
         onClick={onToggle}
-        aria-label="Apri/chiudi menu"
+        aria-label={t('sidebar.collapse')}
       >
         {collapsed ? '≡' : '✕'}
       </button>
 
       <div className="sidebar-content">
         <div className="brand">
-          {!collapsed && 'WebLogic Monitor'}
+          {!collapsed && t('app.title')}
         </div>
         <nav>
           <ul>
@@ -82,7 +85,7 @@ export default function Sidebar({
                   onViewChange('servers')
                 }}
               >
-                {!collapsed && 'Stato Server'}
+                {!collapsed && t('sidebar.servers')}
                 {collapsed && 'S'}
               </a>
             </li>
@@ -95,7 +98,7 @@ export default function Sidebar({
                   onViewChange('bridges')
                 }}
               >
-                {!collapsed && 'Stato Bridge'}
+                {!collapsed && t('sidebar.bridges')}
                 {collapsed && 'B'}
               </a>
             </li>
@@ -108,7 +111,7 @@ export default function Sidebar({
                   onViewChange('jmsQueues')
                 }}
               >
-                {!collapsed && 'Stato Code JMS'}
+                {!collapsed && t('sidebar.queues')}
                 {collapsed && 'J'}
               </a>
             </li>
@@ -116,12 +119,15 @@ export default function Sidebar({
         </nav>
         {!collapsed && (
           <div className="user-info">
-            Connesso come <strong>{user}</strong> su <strong>{host}</strong>
+            {t('sidebar.user')} <strong>{user}</strong> {t('sidebar.host')} <strong>{host}</strong>
           </div>
         )}
         {!collapsed && (
+          <LanguageSelector />
+        )}
+        {!collapsed && (
           <button className="logout-btn" onClick={onLogout}>
-            Esci
+            {t('sidebar.logout')}
           </button>
         )}
       </div>

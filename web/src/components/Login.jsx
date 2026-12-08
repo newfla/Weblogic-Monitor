@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { useTranslation } from '@/i18n/useTranslation'
 
 export default function Login({ onLogin }) {
+  const { t } = useTranslation()
   const [host, setHost] = useState('')
   const [user, setUser] = useState('')
   const [password, setPassword] = useState('')
@@ -18,10 +20,10 @@ export default function Login({ onLogin }) {
       if (result === 'ok') {
         onLogin(host, user, password)
       } else {
-        setError('Credenziali non valide')
+        setError(t('login.error', { error: 'Invalid credentials' }))
       }
     } catch (err) {
-      setError(String(err))
+      setError(t('login.error', { error: String(err) }))
     } finally {
       setLoading(false)
     }
@@ -30,22 +32,22 @@ export default function Login({ onLogin }) {
   return (
     <div className="login-view">
       <div className="login-card">
-        <h1>WebLogic Monitor</h1>
-        <p className="subtitle">Accesso ad WebLogic Admin Server</p>
+        <h1>{t('app.title')}</h1>
+        <p className="subtitle">{t('login.title')}</p>
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label htmlFor="host">Host (es. http://weblogic.miaazienda.it:7001)</label>
+            <label htmlFor="host">{t('login.host')} (es. http://weblogic.mycompany.com:7001)</label>
             <input
               id="host"
               type="text"
-              placeholder="http://weblogic.miaazienda.it:7001"
+              placeholder="http://weblogic.mycompany.com:7001"
               value={host}
               onChange={(e) => setHost(e.target.value)}
               required
             />
           </div>
           <div className="field">
-            <label htmlFor="user">Utente</label>
+            <label htmlFor="user">{t('login.user')}</label>
             <input
               id="user"
               type="text"
@@ -56,7 +58,7 @@ export default function Login({ onLogin }) {
             />
           </div>
           <div className="field">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t('login.password')}</label>
             <input
               id="password"
               type="password"
@@ -67,7 +69,7 @@ export default function Login({ onLogin }) {
             />
           </div>
           <button type="submit" disabled={loading}>
-            {loading ? 'Connessione in corso...' : 'Connetti'}
+            {loading ? t('common.loading') : t('login.submit')}
           </button>
           {error && <div className="error">{error}</div>}
         </form>

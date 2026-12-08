@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import Login from './components/Login'
 import Sidebar from './components/Sidebar'
 import ServerList from './components/ServerList'
 import BridgeList from './components/BridgeList'
 import JmsQueuesView from './components/JmsQueuesView'
+import { useTranslation } from '@/i18n/useTranslation'
 
 const DEFAULT_SIDEBAR_WIDTH = 260
 const MIN_SIDEBAR_WIDTH = 200
@@ -12,6 +13,7 @@ const MAX_SIDEBAR_WIDTH = 500
 const COLLAPSED_SIDEBAR_WIDTH = 64
 
 function App() {
+  const { t } = useTranslation()
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [currentHost, setCurrentHost] = useState('')
   const [currentUser, setCurrentUser] = useState('')
@@ -29,10 +31,10 @@ function App() {
         setCurrentPassword(password)
         setIsLoggedIn(true)
       } else {
-        alert('Login fallito: ' + result)
+        alert(t('login.error', { error: result }))
       }
     } catch (err) {
-      alert('Errore di connessione: ' + String(err))
+      alert(t('login.error', { error: String(err) }))
     }
   }
 
