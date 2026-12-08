@@ -593,13 +593,16 @@ table tr:hover {
 .message-body {
   padding: 12px.
   font-family: monospace.
-  font-size: 12px.
+  font-size: 11px.
   color: #374151.
   background: #f8fafc.
   white-space: pre-wrap.
   word-break: break-word.
   border-top: 1px solid #e2e8f0.
   margin: 0.
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 /* ---------- Modal styles ---------- */
