@@ -6,12 +6,12 @@ use weblogic_monitor::commands::move_jms_messages;
 
 #[tokio::test]
 async fn test_move_jms_messages_validation_only() {
-    // Test che validazione input funziona senza server reale
-    // Nota: i test che richiedono connessione HTTP reale sono saltati
-    // perché non abbiamo un mock server WebLogic.
-    // Qui testiamo solo la validazione lato client (message_ids vuoto, target vuoto).
+    // Test that input validation works without a real server
+    // Note: tests requiring real HTTP connection are skipped
+    // because we don't have a mock WebLogic server.
+    // Here we only test client-side validation (empty message_ids, empty target).
     
-    // Test 1: message_ids vuoto
+    // Test 1: empty message_ids
     let result = move_jms_messages(
         "localhost:7001".to_string(),
         "weblogic".to_string(),
@@ -25,9 +25,9 @@ async fn test_move_jms_messages_validation_only() {
     ).await;
     assert!(result.is_err());
     let err = result.unwrap_err();
-    assert!(err.to_lowercase().contains("almeno un messaggio"));
+    assert!(err.to_lowercase().contains("at least one message"));
     
-    // Test 2: target_destination vuoto
+    // Test 2: empty target_destination
     let result = move_jms_messages(
         "localhost:7001".to_string(),
         "weblogic".to_string(),
@@ -41,9 +41,9 @@ async fn test_move_jms_messages_validation_only() {
     ).await;
     assert!(result.is_err());
     let err = result.unwrap_err();
-    assert!(err.to_lowercase().contains("destinazione target obbligatoria"));
+    assert!(err.to_lowercase().contains("target destination is required"));
     
-    // Test 3: target_destination solo spazi
+    // Test 3: target_destination only whitespace
     let result = move_jms_messages(
         "localhost:7001".to_string(),
         "weblogic".to_string(),
@@ -57,12 +57,12 @@ async fn test_move_jms_messages_validation_only() {
     ).await;
     assert!(result.is_err());
     let err = result.unwrap_err();
-    assert!(err.to_lowercase().contains("destinazione target obbligatoria"));
+    assert!(err.to_lowercase().contains("target destination is required"));
 }
 
 #[tokio::test]
 async fn test_move_jms_messages_empty_message_ids() {
-    // Test che lista vuota di message_ids ritorna errore validazione
+    // Test that empty message_ids returns validation error
     let result = move_jms_messages(
         "localhost:7001".to_string(),
         "weblogic".to_string(),
@@ -77,12 +77,12 @@ async fn test_move_jms_messages_empty_message_ids() {
     assert!(result.is_err(), "Expected error but got: {:?}", result);
     let err = result.unwrap_err();
     eprintln!("Actual error: {}", err);
-    assert!(err.to_lowercase().contains("almeno un messaggio"), "Error '{}' doesn't contain 'almeno un messaggio'", err);
+    assert!(err.to_lowercase().contains("at least one message"), "Error '{}' doesn't contain 'at least one message'", err);
 }
 
 #[tokio::test]
 async fn test_move_jms_messages_empty_target_destination() {
-    // Test che target_destination vuoto ritorna errore validazione
+    // Test that empty target_destination returns validation error
     let result = move_jms_messages(
         "localhost:7001".to_string(),
         "weblogic".to_string(),
@@ -95,12 +95,12 @@ async fn test_move_jms_messages_empty_target_destination() {
         vec!["ID:123".to_string()],
     ).await;
     assert!(result.is_err());
-    assert!(result.unwrap_err().contains("Destinazione target obbligatoria"));
+    assert!(result.unwrap_err().to_lowercase().contains("target destination is required"));
 }
 
 #[tokio::test]
 async fn test_move_jms_messages_whitespace_target_destination() {
-    // Test che target_destination con soli spazi ritorna errore validazione
+    // Test that whitespace-only target_destination returns validation error
     let result = move_jms_messages(
         "localhost:7001".to_string(),
         "weblogic".to_string(),
@@ -113,5 +113,5 @@ async fn test_move_jms_messages_whitespace_target_destination() {
         vec!["ID:123".to_string()],
     ).await;
     assert!(result.is_err());
-    assert!(result.unwrap_err().contains("Destinazione target obbligatoria"));
+    assert!(result.unwrap_err().to_lowercase().contains("target destination is required"));
 }
