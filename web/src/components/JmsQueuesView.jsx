@@ -193,6 +193,22 @@ export default function JmsQueuesView({ host, user, password }) {
       (q) => q.name !== sourceQueue.name && q.jms_server === sourceQueue.jms_server
     )
 
+    const [searchTerm, setSearchTerm] = useState('')
+    const [dropdownOpen, setDropdownOpen] = useState(false)
+
+    // Filtra code in base al termine di ricerca (su name, jndi_name, server)
+    const filteredQueues = targetQueues.filter((q) =>
+      q.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      q.jndi_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      q.server.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+
+    const handleOptionSelect = (queue) => {
+      setMoveTargetQueue(queue)
+      setSearchTerm(queue.name)
+      setDropdownOpen(false)
+    }
+
     return (
       <div className="modal-overlay" onClick={onClose}>
         <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -205,22 +221,47 @@ export default function JmsQueuesView({ host, user, password }) {
           <div className="modal-body">
             <p>Da: <strong>{sourceQueue.name}</strong> su <strong>{sourceQueue.server}</strong></p>
             <p>A:</p>
-            <select
-              value={moveTargetQueue?.jndi_name || ''}
-              onChange={(e) => {
-                const found = targetQueues.find((q) => q.jndi_name === e.target.value)
-                setMoveTargetQueue(found || null)
-              }}
-              disabled={moveLoading}
-              style={{ width: '100%', padding: '8px', marginBottom: '12px' }}
-            >
-              <option value="">-- Seleziona coda destinazione --</option>
-              {targetQueues.map((q) => (
-                <option key={q.jndi_name} value={q.jndi_name}>
-                  {q.name} (su {q.server}) - {q.messages_count} msg
-                </option>
-              ))}
-            </select>
+            <div className="searchable-select" style={{ position: 'relative' }}>
+              <input
+                type="text"
+                value={moveTargetQueue ? moveTargetQueue.name : searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value)
+                  setDropdownOpen(true)
+                  if (!e.target.value) {
+                    setMoveTargetQueue(null)
+                  }
+                }}
+                onFocus={() => setDropdownOpen(true)}
+                placeholder="Cerca coda destinazione..."
+                disabled={moveLoading}
+                style={{ width: '100%', padding: '8px 12px', marginBottom: '8px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: '14px' }}
+              />
+              {dropdownOpen && searchTerm !== undefined && (
+                <div className="searchable-select-dropdown" style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: '4px', maxHeight: '200px', overflowY: 'auto', background: 'white', border: '1px solid #d1d5db', borderRadius: '6px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)', zIndex: 1000 }}>
+                  {filteredQueues.length === 0 ? (
+                    <div style={{ padding: '12px', color: '#6b7280', fontSize: '13px', textAlign: 'center' }}>
+                      Nessuna coda trovata
+                    </div>
+                  ) : (
+                    filteredQueues.map((q) => (
+                      <div
+                        key={q.jndi_name}
+                        onClick={() => handleOptionSelect(q)}
+                        style={{ padding: '10px 12px', cursor: 'pointer', borderBottom: '1px solid #f3f4f6', background: moveTargetQueue?.jndi_name === q.jndi_name ? '#e0f2fe' : 'white' }}
+                        onMouseEnter={(e) => e.target.style.background = '#f9fafb'}
+                        onMouseLeave={(e) => e.target.style.background = moveTargetQueue?.jndi_name === q.jndi_name ? '#e0f2fe' : 'white'}
+                      >
+                        <div style={{ fontWeight: 500, color: '#1e293b' }}>{q.name}</div>
+                        <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                          {q.jndi_name} • {q.server} • {q.messages_count} msg
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
             {moveError && <div className="error" style={{ marginBottom: '12px' }}>{moveError}</div>}
           </div>
           <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
