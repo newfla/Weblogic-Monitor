@@ -13,8 +13,15 @@ base64 = "0.22"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt"] }
 
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+
+[lib]
+name = "weblogic_monitor"
+path = "src/lib.rs"
 
 [[bin]]
 name = "weblogic-monitor"

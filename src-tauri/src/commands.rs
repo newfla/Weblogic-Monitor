@@ -343,6 +343,8 @@ pub struct JmsQueueInfo {
     pub jms_server: String,
     // Nome completo della coda come restituito da WebLogic (es. modulo!stringa@vero_nome_queue).
     pub full_name: String,
+    // JNDI name della coda (es. jms.module.MyQueue) per operazioni come moveJMSMessages.
+    pub jndi_name: String,
 }
 
 /// Information about a single JMS message.
@@ -446,6 +448,16 @@ fn parse_jms_queues_from_items(
             .and_then(|v| v.as_u64())
             .unwrap_or(0) as u32;
 
+        // Estrae JNDI name dal link href o campo jndiName.
+        // Il link href ha formato: .../destinations/<jndi_name>
+        let jndi_name = item
+            .pointer("/links/0/href")
+            .and_then(|v| v.as_str())
+            .and_then(|href| href.split('/').next_back())  // ultima parte dell'URL
+            .or_else(|| item.pointer("/jndiName").and_then(|v| v.as_str()))
+            .unwrap_or(&name)
+            .to_string();
+
         queues.push(JmsQueueInfo {
             name,
             server: server_label.to_string(),
@@ -453,6 +465,7 @@ fn parse_jms_queues_from_items(
             physical_server: physical_server.to_string(),
             jms_server: jms_server_raw.to_string(),
             full_name: name_raw.to_string(),
+            jndi_name,
         });
     }
 
@@ -718,6 +731,72 @@ pub async fn get_jms_messages(
     }
 
     Ok(messages)
+}
+
+/// Sposta messaggi JMS da una coda a un'altra destinazione.
+/// Usa l'operazione moveJMSMessages di WebLogic REST.
+#[command]
+#[allow(clippy::too_many_arguments)]
+pub async fn move_jms_messages(
+    host: String,
+    user: String,
+    password: String,
+    // Source queue (dove sono i messaggi ora)
+    physical_server: String,
+    jms_server: String,
+    full_name: String,
+    queue_name: String,
+    // Target queue
+    target_destination: String,  // JNDI name della coda destinazione
+    // Messages to move
+    message_ids: Vec<String>,
+) -> CommandResult<String> {
+    // Validazione input
+    if message_ids.is_empty() {
+        return Err("Almeno un messaggio deve essere selezionato".to_string());
+    }
+    if target_destination.trim().is_empty() {
+        return Err("Destinazione target obbligatoria".to_string());
+    }
+
+    // Percorso per moveJMSMessages (analogo a getJMSMessages)
+    let move_path = format!(
+        "/management/weblogic/latest/domainRuntime/serverRuntimes/{}/JMSRuntime/JMSServers/{}/destinations/{}/moveJMSMessages",
+        physical_server, jms_server, full_name
+    );
+
+    tracing::info!("[weblogic-monitor] move_jms_messages: {} -> {} ({} messaggi)", queue_name, target_destination, message_ids.len());
+
+    let response = weblogic_post(
+        &host,
+        &user,
+        &password,
+        &move_path,
+        Some(serde_json::json!({
+            "messageIDs": message_ids,
+            "targetDestination": target_destination
+        })),
+    )
+    .await?;
+
+    if !response.status().is_success() {
+        let status = response.status().as_u16();
+        let error_body = response.text().await.unwrap_or_default();
+        tracing::error!("[weblogic-monitor] moveJMSMessages failed HTTP {}: {}", status, error_body);
+        return Err(format!(
+            "Impossibile spostare messaggi da {} a {}: HTTP {} - {}",
+            queue_name, target_destination, status, error_body
+        ));
+    }
+
+    // WebLogic restituisce solitamente { "return": "OK" } o simile
+    let body: serde_json::Value = response
+        .json()
+        .await
+        .map_err(|e| format!("Errore parsing risposta moveJMSMessages: {}", e))?;
+
+    tracing::info!("[weblogic-monitor] moveJMSMessages success: {:?}", body);
+    Ok("ok".to_string())
 }
 
 /// Read the text body of a single JMS message via getJmsTextMessage operation.
