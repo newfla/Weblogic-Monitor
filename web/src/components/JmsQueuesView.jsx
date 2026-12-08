@@ -12,6 +12,12 @@ export default function JmsQueuesView({ host, user, password }) {
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [messagesError, setMessagesError] = useState('')
   const [messages, setMessages] = useState([])
+  // Move messages state
+  const [selectedMessageIds, setSelectedMessageIds] = useState(new Set())
+  const [showMoveModal, setShowMoveModal] = useState(false)
+  const [moveTargetQueue, setMoveTargetQueue] = useState(null)
+  const [moveLoading, setMoveLoading] = useState(false)
+  const [moveError, setMoveError] = useState('')
 
   useEffect(() => {
     loadQueues()
@@ -91,6 +97,75 @@ export default function JmsQueuesView({ host, user, password }) {
     }
   }
 
+  // Move messages handlers
+  const toggleMessageSelection = (messageId) => {
+    setSelectedMessageIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(messageId)) {
+        next.delete(messageId)
+      } else {
+        next.add(messageId)
+      }
+      return next
+    })
+  }
+
+  const toggleSelectAll = () => {
+    if (selectedMessageIds.size === messages.length) {
+      setSelectedMessageIds(new Set())
+    } else {
+      setSelectedMessageIds(new Set(messages.map((m) => m.jms_message_id)))
+    }
+  }
+
+  const handleMoveClick = () => {
+    if (selectedMessageIds.size === 0) return
+    // Trova code disponibili come target (escludi coda sorgente, stesso jms_server)
+    const targetQueues = queues.filter(
+      (q) => q.name !== selectedQueue.name && q.jms_server === selectedQueue.jms_server
+    )
+    if (targetQueues.length === 0) {
+      alert('Nessuna coda destinazione disponibile sullo stesso JMS Server')
+      return
+    }
+    setMoveError('')
+    setShowMoveModal(true)
+  }
+
+  const handleMoveConfirm = async () => {
+    if (!moveTargetQueue || selectedMessageIds.size === 0) return
+    setMoveLoading(true)
+    setMoveError('')
+    try {
+      await invoke('move_jms_messages', {
+        host,
+        user,
+        password,
+        physicalServer: selectedQueue.physical_server,
+        jmsServer: selectedQueue.jms_server,
+        fullName: selectedQueue.full_name,
+        queueName: selectedQueue.name,
+        targetDestination: moveTargetQueue.jndi_name,
+        messageIds: Array.from(selectedMessageIds),
+      })
+      // Successo
+      setShowMoveModal(false)
+      setSelectedMessageIds(new Set())
+      setMoveTargetQueue(null)
+      await loadMessages() // ricarica lista messaggi
+    } catch (err) {
+      setMoveError(String(err))
+    } finally {
+      setMoveLoading(false)
+    }
+  }
+
+  const handleMoveCancel = () => {
+    setShowMoveModal(false)
+    setMoveTargetQueue(null)
+    setMoveError('')
+  }
+
   useEffect(() => {
     if (!selectedQueue) {
       setMessages([])
@@ -98,6 +173,72 @@ export default function JmsQueuesView({ host, user, password }) {
     }
     loadMessages()
   }, [selectedQueue, host, user, password])
+
+  // Move Modal component
+  const MoveModal = ({
+    isOpen,
+    onClose,
+    onConfirm,
+    queues,
+    sourceQueue,
+    moveTargetQueue,
+    setMoveTargetQueue,
+    moveLoading,
+    moveError,
+  }) => {
+    if (!isOpen) return null
+
+    // Filtra per stesso jms_server ed escludi sorgente
+    const targetQueues = queues.filter(
+      (q) => q.name !== sourceQueue.name && q.jms_server === sourceQueue.jms_server
+    )
+
+    return (
+      <div className="modal-overlay" onClick={onClose}>
+        <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-header">
+            <h3>Sposta {selectedMessageIds.size} messaggio/i</h3>
+            <button className="modal-close" onClick={onClose}>
+              ×
+            </button>
+          </div>
+          <div className="modal-body">
+            <p>Da: <strong>{sourceQueue.name}</strong> su <strong>{sourceQueue.server}</strong></p>
+            <p>A:</p>
+            <select
+              value={moveTargetQueue?.jndi_name || ''}
+              onChange={(e) => {
+                const found = targetQueues.find((q) => q.jndi_name === e.target.value)
+                setMoveTargetQueue(found || null)
+              }}
+              disabled={moveLoading}
+              style={{ width: '100%', padding: '8px', marginBottom: '12px' }}
+            >
+              <option value="">-- Seleziona coda destinazione --</option>
+              {targetQueues.map((q) => (
+                <option key={q.jndi_name} value={q.jndi_name}>
+                  {q.name} (su {q.server}) - {q.messages_count} msg
+                </option>
+              ))}
+            </select>
+            {moveError && <div className="error" style={{ marginBottom: '12px' }}>{moveError}</div>}
+          </div>
+          <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
+            <button className="refresh-btn" onClick={onClose} disabled={moveLoading}>
+              Annulla
+            </button>
+            <button
+              className="refresh-btn primary"
+              onClick={onConfirm}
+              disabled={moveLoading || !moveTargetQueue}
+            >
+              {moveLoading ? 'Spostamento...' : 'Conferma spostamento'}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   // ---- Vista dettaglio messaggi di una coda ----
   if (selectedQueue) {
@@ -115,50 +256,98 @@ export default function JmsQueuesView({ host, user, password }) {
         {messagesLoading && <div className="loading">Caricamento messaggi...</div>}
 
         {!messagesLoading && !messagesError && (
-          <table className="servers-table">
-            <thead>
-              <tr>
-                <th>JMS Message ID</th>
-                <th>Header</th>
-                <th>Corpo messaggio</th>
-              </tr>
-            </thead>
-            <tbody>
-              {messages.length === 0 && (
+          <>
+            <table className="servers-table">
+              <thead>
                 <tr>
-                  <td colSpan="2">Nessun messaggio non consumato trovato.</td>
+                  <th style={{ width: '40px' }}>
+                    {messages.length > 0 && (
+                      <input
+                        type="checkbox"
+                        checked={(selectedMessageIds.size === messages.length) && (messages.length > 0)}
+                        indeterminate={(selectedMessageIds.size > 0) && (selectedMessageIds.size < messages.length)}
+                        onChange={toggleSelectAll}
+                      ></input>
+                    )}
+                  </th>
+                  <th>JMS Message ID</th>
+                  <th>Header</th>
+                  <th>Corpo messaggio</th>
                 </tr>
-              )}
-              {messages.map((m) => (
-                <tr key={m.jms_message_id}>
-                  <td>
-                    <span className="message-id">{m.jms_message_id}</span>
-                  </td>
-                  <td>
-                    <details className="message-accordion">
-                      <summary>Mostra header</summary>
-                      {m.error ? (
-                        <div className="error">{m.error}</div>
-                      ) : (
-                        <pre className="message-body">{m.header ? JSON.stringify(JSON.parse(m.header), null, 2) : 'Nessun header'}</pre>
-                      )}
-                    </details>
-                  </td>
-                  <td>
-                    <details className="message-accordion">
-                      <summary>Mostra corpo messaggio</summary>
-                      {m.error ? (
-                        <div className="error">{m.error}</div>
-                      ) : (
-                        <pre className="message-body">{m.body}</pre>
-                      )}
-                    </details>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+              </thead>
+              <tbody>
+                {messages.length === 0 && (
+                  <tr>
+                    <td colSpan="4">Nessun messaggio non consumato trovato.</td>
+                  </tr>
+                )}
+                {messages.map((m) => (
+                  <tr key={m.jms_message_id}>
+                    <td style={{ width: '40px' }}>
+                      <input
+                        type="checkbox"
+                        checked={selectedMessageIds.has(m.jms_message_id)}
+                        onChange={() => toggleMessageSelection(m.jms_message_id)}
+                      ></input>
+                    </td>
+                    <td>
+                      <span className="message-id">{m.jms_message_id}</span>
+                    </td>
+                    <td>
+                      <details className="message-accordion">
+                        <summary>Mostra header</summary>
+                        {m.error ? (
+                          <div className="error">{m.error}</div>
+                        ) : (
+                          <pre className="message-body">{m.header ? JSON.stringify(JSON.parse(m.header), null, 2) : 'Nessun header'}</pre>
+                        )}
+                      </details>
+                    </td>
+                    <td>
+                      <details className="message-accordion">
+                        <summary>Mostra corpo messaggio</summary>
+                        {m.error ? (
+                          <div className="error">{m.error}</div>
+                        ) : (
+                          <pre className="message-body">{m.body}</pre>
+                        )}
+                      </details>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {/* Move button (always visible, disabled when 0 selected) */}
+            <div className="move-actions" style={{ marginTop: '16px', display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+              <button
+                className="refresh-btn"
+                onClick={handleMoveClick}
+                disabled={moveLoading || selectedMessageIds.size === 0}
+              >
+                Sposta selezionati ({selectedMessageIds.size})
+              </button>
+            </div>
+
+            {/* 10k limit notice */}
+            {messages.length >= 10000 && (
+              <p style={{ marginTop: '12px', padding: '8px', background: '#fef3c7', border: '1px solid #fcd34d', borderRadius: '4px', fontSize: '0.875rem', color: '#92400e' }}>
+                ⚠ Visualizzati primi 10.000 messaggi. Per code più grandi, ripetere l'operazione.
+              </p>
+            )}
+          </>)}
+        {/* Move Modal */}
+        <MoveModal
+          isOpen={showMoveModal}
+          onClose={handleMoveCancel}
+          onConfirm={handleMoveConfirm}
+          queues={queues}
+          sourceQueue={selectedQueue}
+          moveTargetQueue={moveTargetQueue}
+          setMoveTargetQueue={setMoveTargetQueue}
+          moveLoading={moveLoading}
+          moveError={moveError}
+        />
       </section>
     )
   }
