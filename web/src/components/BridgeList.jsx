@@ -94,7 +94,7 @@ export default function BridgeList({ host, user, password }) {
                 <td>{b.server.replace(/^@/, '')}</td>
                 <td>
                   <span className={`badge badge-${b.state.toLowerCase()}`}>
-                    {t(`states.${b.state}`)}
+                    {t(`states.${b.state.toUpperCase()}`)}
                   </span>
                 </td>
                 <td>{now}</td>

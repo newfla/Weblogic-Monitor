@@ -249,17 +249,53 @@ nav li {
 
 .logout-btn {
   width: calc(100% - 48px);
-  margin: 16px 24px;
+  margin: 16px 24px 8px;
   padding: 10px;
   background: transparent;
   color: #94a3b8;
   border: 1px solid #334155;
-  margin-top: auto;
 }
 
 .logout-btn:hover {
   background: #334155;
   color: #ffffff;
+}
+
+.sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 24px 16px;
+  margin-top: auto;
+}
+
+.sidebar-lang-btn {
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  color: #94a3b8;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-start;
+  transition: all 0.2s;
+  text-align: left;
+}
+
+.sidebar-lang-btn:hover {
+  background: #334155;
+  color: #ffffff;
+  border-color: #475569;
+}
+
+.sidebar-lang-btn:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
 }
 
 /* ---------- Content ---------- */

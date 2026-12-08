@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from '@/i18n/useTranslation'
-import LanguageSelector from './LanguageSelector'
 
 const MIN_SIDEBAR_WIDTH = 200
 const MAX_SIDEBAR_WIDTH = 500
@@ -17,9 +16,20 @@ export default function Sidebar({
   activeView,
   onViewChange,
 }) {
-  const { t } = useTranslation()
+  const { t, i18n, language } = useTranslation()
   const [isResizing, setIsResizing] = useState(false)
   const handleRef = useRef(null)
+
+  const languages = [
+    { code: 'en', label: 'English', flag: '🇺🇸' },
+    { code: 'it', label: 'Italiano', flag: '🇮🇹' },
+  ]
+
+  const currentLang = languages.find((l) => l.code === language) || languages[0]
+
+  const handleLanguageChange = () => {
+    i18n.changeLanguage(currentLang.code === 'en' ? 'it' : 'en')
+  }
 
   useEffect(() => {
     if (!isResizing) return
@@ -123,9 +133,16 @@ export default function Sidebar({
           </div>
         )}
         {!collapsed && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <LanguageSelector />
-            <button className="logout-btn" onClick={onLogout} style={{ width: '100%' }}>
+          <div className="sidebar-footer">
+            <button
+              className="sidebar-lang-btn"
+              onClick={() => i18n.changeLanguage(language === 'en' ? 'it' : 'en')}
+              title={languages.find(l => l.code !== language)?.label}
+            >
+              <span>{languages.find(l => l.code === language)?.flag || '🇺🇸'}</span>
+              <span>{languages.find(l => l.code === language)?.label || 'English'}</span>
+            </button>
+            <button className="logout-btn" onClick={onLogout}>
               {t('sidebar.logout')}
             </button>
           </div>
