@@ -345,6 +345,8 @@ pub struct JmsQueueInfo {
     pub full_name: String,
     // JNDI name della coda (es. jms.module.MyQueue) per operazioni come moveJMSMessages.
     pub jndi_name: String,
+    // destinationID per operazione moveMessages (estratto dal campo destinationID della risposta JMSDestinations)
+    pub destination_id: String,
 }
 
 /// Information about a single JMS message.
@@ -458,6 +460,13 @@ fn parse_jms_queues_from_items(
             .unwrap_or(&name)
             .to_string();
 
+        // Estrae destinationID dal campo destinationID (usato per moveMessages)
+        let destination_id = item
+            .pointer("/destinationID")
+            .and_then(|v| v.as_str())
+            .unwrap_or(&jndi_name)
+            .to_string();
+
         queues.push(JmsQueueInfo {
             name,
             server: server_label.to_string(),
@@ -466,6 +475,7 @@ fn parse_jms_queues_from_items(
             jms_server: jms_server_raw.to_string(),
             full_name: name_raw.to_string(),
             jndi_name,
+            destination_id,
         });
     }
 
@@ -734,7 +744,7 @@ pub async fn get_jms_messages(
 }
 
 /// Sposta messaggi JMS da una coda a un'altra destinazione.
-/// Usa l'operazione moveJMSMessages di WebLogic REST.
+/// Usa l'operazione moveMessages di WebLogic REST.
 #[command]
 #[allow(clippy::too_many_arguments)]
 pub async fn move_jms_messages(
@@ -747,7 +757,7 @@ pub async fn move_jms_messages(
     full_name: String,
     queue_name: String,
     // Target queue
-    target_destination: String,  // JNDI name della coda destinazione
+    destination_id: String,  // destinationID per operazione moveMessages (estratto dal campo destinationID)
     // Messages to move
     message_ids: Vec<String>,
 ) -> CommandResult<String> {
@@ -755,17 +765,29 @@ pub async fn move_jms_messages(
     if message_ids.is_empty() {
         return Err("Almeno un messaggio deve essere selezionato".to_string());
     }
-    if target_destination.trim().is_empty() {
+    if destination_id.trim().is_empty() {
         return Err("Destinazione target obbligatoria".to_string());
     }
 
-    // Percorso per moveJMSMessages (analogo a getJMSMessages)
+    // Percorso per moveMessages (operazione WebLogic per spostare messaggi)
+    // Firma: moveMessages(selector: string, destinationID: string, timeout: int)
     let move_path = format!(
-        "/management/weblogic/latest/domainRuntime/serverRuntimes/{}/JMSRuntime/JMSServers/{}/destinations/{}/moveJMSMessages",
+        "/management/weblogic/latest/domainRuntime/serverRuntimes/{}/JMSRuntime/JMSServers/{}/destinations/{}/moveMessages",
         physical_server, jms_server, full_name
     );
 
-    tracing::info!("[weblogic-monitor] move_jms_messages: {} -> {} ({} messaggi)", queue_name, target_destination, message_ids.len());
+    // Costruisce selettore JMS per i message IDs: JMSMessageID IN ('ID1', 'ID2', ...)
+    let selector = message_ids
+        .iter()
+        .map(|id| format!("'{}'", id.replace("'", "''")))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let selector = format!("JMSMessageID IN ({})", selector);
+
+    let timeout = 30000; // 30 secondi
+
+    tracing::info!("[weblogic-monitor] move_jms_messages: {} -> {} ({} messaggi)", queue_name, destination_id, message_ids.len());
+    tracing::debug!("[weblogic-monitor] POST {} selector={} destinationID={} timeout={}", move_path, selector, destination_id, timeout);
 
     let response = weblogic_post(
         &host,
@@ -773,8 +795,9 @@ pub async fn move_jms_messages(
         &password,
         &move_path,
         Some(serde_json::json!({
-            "messageIDs": message_ids,
-            "targetDestination": target_destination
+            "selector": selector,
+            "destinationID": destination_id,
+            "timeout": timeout
         })),
     )
     .await?;
@@ -782,20 +805,19 @@ pub async fn move_jms_messages(
     if !response.status().is_success() {
         let status = response.status().as_u16();
         let error_body = response.text().await.unwrap_or_default();
-        tracing::error!("[weblogic-monitor] moveJMSMessages failed HTTP {}: {}", status, error_body);
+        tracing::error!("[weblogic-monitor] moveMessages failed HTTP {}: {}", status, error_body);
         return Err(format!(
             "Impossibile spostare messaggi da {} a {}: HTTP {} - {}",
-            queue_name, target_destination, status, error_body
+            queue_name, destination_id, status, error_body
         ));
     }
 
-    // WebLogic restituisce solitamente { "return": "OK" } o simile
     let body: serde_json::Value = response
         .json()
         .await
-        .map_err(|e| format!("Errore parsing risposta moveJMSMessages: {}", e))?;
+        .map_err(|e| format!("Errore parsing risposta moveMessages: {}", e))?;
 
-    tracing::info!("[weblogic-monitor] moveJMSMessages success: {:?}", body);
+    tracing::info!("[weblogic-monitor] moveMessages success: {:?}", body);
     Ok("ok".to_string())
 }
 

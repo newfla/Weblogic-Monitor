@@ -18,6 +18,7 @@ export default function JmsQueuesView({ host, user, password }) {
   const [moveTargetQueue, setMoveTargetQueue] = useState(null)
   const [moveLoading, setMoveLoading] = useState(false)
   const [moveError, setMoveError] = useState('')
+  const [movePerformed, setMovePerformed] = useState(false)
 
   useEffect(() => {
     loadQueues()
@@ -70,6 +71,10 @@ export default function JmsQueuesView({ host, user, password }) {
   }
 
   const handleBack = () => {
+    if (movePerformed) {
+      loadQueues()
+      setMovePerformed(false)
+    }
     setSelectedQueue(null)
     setMessagesError('')
   }
@@ -145,13 +150,14 @@ export default function JmsQueuesView({ host, user, password }) {
         jmsServer: selectedQueue.jms_server,
         fullName: selectedQueue.full_name,
         queueName: selectedQueue.name,
-        targetDestination: moveTargetQueue.jndi_name,
+        destinationId: moveTargetQueue.destination_id,
         messageIds: Array.from(selectedMessageIds),
       })
       // Successo
       setShowMoveModal(false)
       setSelectedMessageIds(new Set())
       setMoveTargetQueue(null)
+      setMovePerformed(true)
       await loadMessages() // ricarica lista messaggi
     } catch (err) {
       setMoveError(String(err))
@@ -196,10 +202,10 @@ export default function JmsQueuesView({ host, user, password }) {
     const [searchTerm, setSearchTerm] = useState('')
     const [dropdownOpen, setDropdownOpen] = useState(false)
 
-    // Filtra code in base al termine di ricerca (su name, jndi_name, server)
+    // Filtra code in base al termine di ricerca (su name, destination_id, server)
     const filteredQueues = targetQueues.filter((q) =>
       q.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      q.jndi_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      q.destination_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       q.server.toLowerCase().includes(searchTerm.toLowerCase())
     )
 
@@ -246,15 +252,15 @@ export default function JmsQueuesView({ host, user, password }) {
                   ) : (
                     filteredQueues.map((q) => (
                       <div
-                        key={q.jndi_name}
+                        key={q.destination_id}
                         onClick={() => handleOptionSelect(q)}
-                        style={{ padding: '10px 12px', cursor: 'pointer', borderBottom: '1px solid #f3f4f6', background: moveTargetQueue?.jndi_name === q.jndi_name ? '#e0f2fe' : 'white' }}
+                        style={{ padding: '10px 12px', cursor: 'pointer', borderBottom: '1px solid #f3f4f6', background: moveTargetQueue?.destination_id === q.destination_id ? '#e0f2fe' : 'white' }}
                         onMouseEnter={(e) => e.target.style.background = '#f9fafb'}
-                        onMouseLeave={(e) => e.target.style.background = moveTargetQueue?.jndi_name === q.jndi_name ? '#e0f2fe' : 'white'}
+                        onMouseLeave={(e) => e.target.style.background = moveTargetQueue?.destination_id === q.destination_id ? '#e0f2fe' : 'white'}
                       >
                         <div style={{ fontWeight: 500, color: '#1e293b' }}>{q.name}</div>
                         <div style={{ fontSize: '12px', color: '#6b7280' }}>
-                          {q.jndi_name} • {q.server} • {q.messages_count} msg
+                          {q.server} • {q.messages_count} msg
                         </div>
                       </div>
                     ))
