@@ -1,7 +1,7 @@
 {
   "productName": "WebLogic Monitor",
   "version": "0.1.0",
-  "identifier": "com.example.weblogic-monitor",
+  "identifier": "com.newfla.weblogic-monitor",
   "build": {
     "frontendDist": "../web/dist",
     "devUrl": "http://localhost:1420"
@@ -23,6 +23,10 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["icons/icon.png"]
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ]
   }
 }
