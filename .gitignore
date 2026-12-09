@@ -5,3 +5,5 @@
 web/node_modules
 dist
 web/icons/*.png
+web/package-lock.json
+Cargo.lock
