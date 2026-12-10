@@ -3,7 +3,8 @@
 mod commands;
 
 use commands::{
-    get_bridges, get_jms_messages, get_jms_queues, get_servers, login, move_jms_messages,
+    force_shutdown_server, get_bridges, get_jms_messages, get_jms_queues, get_servers, login,
+    move_jms_messages, shutdown_server, start_server,
 };
 
 fn main() {
@@ -25,7 +26,10 @@ fn main() {
             get_bridges,
             get_jms_queues,
             get_jms_messages,
-            move_jms_messages
+            move_jms_messages,
+            start_server,
+            shutdown_server,
+            force_shutdown_server
         ])
         .run(tauri::generate_context!())
         .expect("error during Tauri startup");

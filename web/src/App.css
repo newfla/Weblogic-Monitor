@@ -523,15 +523,35 @@ table tr:hover {
   letter-spacing: 0.05em;
 }
 
-.badge-running {
+.badge-running,
+.badge-active {
   background: #dcfce7;
   color: #166534;
 }
 
-.badge-shutdown,
-.badge-force_shutting_down {
+.badge-shutdown {
   background: #fee2e2;
   color: #991b1b;
+}
+
+.badge-force_shutting_down {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge-inactive {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge-failed_not_restartable {
+  background: #1a1a1a;
+  color: #ffffff;
+}
+
+.badge-shutting_down {
+  background: #fef3c7;
+  color: #92400e;
 }
 
 .badge-unknown,
@@ -609,7 +629,7 @@ table tr:hover {
 
 /* ---------- Modal styles ---------- */
 .modal-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   display: flex;
@@ -692,4 +712,84 @@ table tr:hover {
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+}
+
+/* Bulk actions toolbar */
+.bulk-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-top: 16px;
+}
+.selected-count {
+  font-size: 13px;
+  color: #374151;
+  font-weight: 500;
+}
+.bulk-buttons {
+  display: flex;
+  gap: 8px;
+}
+.bulk-btn {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.bulk-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.bulk-btn:not(.danger) {
+  background: #3b82f6;
+  color: white;
+}
+.bulk-btn:not(.danger):hover:not(:disabled) {
+  background: #2563eb;
+}
+.bulk-btn.danger {
+  background: #ef4444;
+  color: white;
+}
+.bulk-btn.danger:hover:not(:disabled) {
+  background: #dc2626;
+}
+
+/* Toast notifications */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 2000;
+  max-width: 400px;
+  box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15);
+  cursor: pointer;
+  animation: slideIn 0.3s ease;
+}
+.toast-success {
+  background: #10b981;
+  color: white;
+}
+.toast-warning {
+  background: #f59e0b;
+  color: white;
+}
+.toast-error {
+  background: #ef4444;
+  color: white;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
