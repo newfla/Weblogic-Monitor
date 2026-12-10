@@ -539,6 +539,11 @@ table tr:hover {
   color: #ffffff;
 }
 
+.badge-shutting_down {
+  background: #fef3c7;
+  color: #92400e;
+}
+
 .badge-unknown,
 .badge-other {
   background: #e5e7eb;
