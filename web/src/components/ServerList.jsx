@@ -155,7 +155,8 @@ export default function ServerList({ host, user, password }) {
       {loading && <div className="loading">{t('common.loading')}</div>}
 
       {!loading && !error && (
-          <>n        <table className="servers-table">
+          <>
+        <table className="servers-table">
           <thead>
             <tr>
               <th style={{ width: '40px' }}>
