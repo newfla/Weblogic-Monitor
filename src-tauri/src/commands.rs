@@ -504,43 +504,7 @@ async fn weblogic_post(
     path: &str,
     json_body: Option<serde_json::Value>,
 ) -> CommandResult<reqwest::Response> {
-    let client = reqwest::Client::builder()
-        .danger_accept_invalid_certs(true)
-        .timeout(std::time::Duration::from_secs(15))
-        .build()
-        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
-
-    let url = if host.starts_with("http://") || host.starts_with("https://") {
-        format!("{}{}", host, path)
-    } else {
-        format!("http://{}{}", host, path)
-    };
-
-    tracing::debug!("[weblogic-monitor] POST {} body={:?}", url, json_body);
-
-    let mut request = client
-        .post(&url)
-        .header(AUTHORIZATION, basic_auth_header(user, password))
-        .header(ACCEPT, "application/json")
-        .header("Content-Type", "application/json")
-        .header("X-Requested-By", APP_REQUESTED_BY);
-
-    if let Some(body) = json_body {
-        request = request.json(&body);
-    }
-
-    let response = request
-        .send()
-        .await
-        .map_err(|e| format!("Failed to connect to WebLogic: {}", e))?;
-
-    tracing::debug!(
-        "[weblogic-monitor] POST {} -> HTTP {}",
-        url,
-        response.status().as_u16()
-    );
-
-    Ok(response)
+    weblogic_post_with_headers(host, user, password, path, json_body, None).await
 }
 
 /// Make an authenticated POST request to a WebLogic REST endpoint with custom headers.
