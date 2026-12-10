@@ -105,6 +105,7 @@
     "FORCE_SHUTTING_DOWN": "Arresto forzato",
     "FAILED_NOT_RESTARTABLE": "Fallito non riavviabile",
     "SHUTTING_DOWN": "Arresto in corso",
+    "INACTIVE": "Inattivo",
     "STARTING": "Avvio",
     "STOPPING": "Arresto",
     "WITH_MESSAGES": "Con messaggi",

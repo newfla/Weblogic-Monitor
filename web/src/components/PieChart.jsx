@@ -33,6 +33,7 @@ export default function PieChart({ servers, label = 'server', title = 'Server St
   const colors = {
     RUNNING: '#10b981',
     ACTIVE: '#10b981',
+    INACTIVE: '#f59e0b',
     VUOTA: '#10b981',
     SHUTDOWN: '#ef4444',
     FORCE_SHUTTING_DOWN: '#f59e0b',

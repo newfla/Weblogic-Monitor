@@ -105,6 +105,7 @@
     "FORCE_SHUTTING_DOWN": "Force Shutting Down",
     "FAILED_NOT_RESTARTABLE": "Failed Not Restartable",
     "SHUTTING_DOWN": "Shutting Down",
+    "INACTIVE": "Inactive",
     "STARTING": "Starting",
     "STOPPING": "Stopping",
     "WITH_MESSAGES": "With Messages",
