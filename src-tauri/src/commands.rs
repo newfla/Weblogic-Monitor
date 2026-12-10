@@ -187,6 +187,102 @@ pub async fn get_servers(
     Ok(servers)
 }
 
+/// Start a WebLogic server via serverLifeCycleRuntimes start operation.
+#[command]
+pub async fn start_server(
+    host: String,
+    user: String,
+    password: String,
+    server_name: String,
+) -> CommandResult<String> {
+    let path = format!(
+        "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes/{}/start",
+        server_name
+    );
+
+    let response = weblogic_post(&host, &user, &password, &path, None).await?;
+
+    let status = response.status();
+    if !status.is_success() {
+        if status == reqwest::StatusCode::UNAUTHORIZED {
+            return Err("Invalid credentials".to_string());
+        }
+        let error_body = response.text().await.unwrap_or_default();
+        return Err(format!(
+            "Failed to start server {}: HTTP {} - {}",
+            server_name,
+            status.as_u16(),
+            error_body
+        ));
+    }
+
+    Ok("ok".to_string())
+}
+
+/// Shutdown a WebLogic server gracefully via serverLifeCycleRuntimes shutdown operation.
+#[command]
+pub async fn shutdown_server(
+    host: String,
+    user: String,
+    password: String,
+    server_name: String,
+) -> CommandResult<String> {
+    let path = format!(
+        "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes/{}/shutdown",
+        server_name
+    );
+
+    let response = weblogic_post(&host, &user, &password, &path, None).await?;
+
+    let status = response.status();
+    if !status.is_success() {
+        if status == reqwest::StatusCode::UNAUTHORIZED {
+            return Err("Invalid credentials".to_string());
+        }
+        let error_body = response.text().await.unwrap_or_default();
+        return Err(format!(
+            "Failed to shutdown server {}: HTTP {} - {}",
+            server_name,
+            status.as_u16(),
+            error_body
+        ));
+    }
+
+    Ok("ok".to_string())
+}
+
+/// Force shutdown a WebLogic server immediately via serverLifeCycleRuntimes forceShutdown operation.
+#[command]
+pub async fn force_shutdown_server(
+    host: String,
+    user: String,
+    password: String,
+    server_name: String,
+) -> CommandResult<String> {
+    let path = format!(
+        "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes/{}/forceShutdown",
+        server_name
+    );
+
+    let response = weblogic_post(&host, &user, &password, &path, None).await?;
+
+    let status = response.status();
+    if !status.is_success() {
+        if status == reqwest::StatusCode::UNAUTHORIZED {
+            return Err("Invalid credentials".to_string());
+        }
+        let error_body = response.text().await.unwrap_or_default();
+        return Err(format!(
+            "Failed to force shutdown server {}: HTTP {} - {}",
+            server_name,
+            status.as_u16(),
+            error_body
+        ));
+    }
+
+    Ok("ok".to_string())
+}
+
 /// Information about a WebLogic messaging bridge.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BridgeInfo {
