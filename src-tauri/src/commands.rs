@@ -187,6 +187,129 @@ pub async fn get_servers(
     Ok(servers)
 }
 
+/// Start a WebLogic server via serverLifeCycleRuntimes start operation.
+#[command]
+pub async fn start_server(
+    host: String,
+    user: String,
+    password: String,
+    server_name: String,
+) -> CommandResult<String> {
+    let path = format!(
+        "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes/{}/start",
+        server_name
+    );
+
+    let response = weblogic_post_with_headers(
+        &host,
+        &user,
+        &password,
+        &path,
+        Some(serde_json::json!({})),
+        Some(vec![("Prefer", "respond-async")]),
+    )
+    .await?;
+
+    let status = response.status();
+    if !status.is_success() {
+        if status == reqwest::StatusCode::UNAUTHORIZED {
+            return Err("Invalid credentials".to_string());
+        }
+        let error_body = response.text().await.unwrap_or_default();
+        return Err(format!(
+            "Failed to start server {}: HTTP {} - {}",
+            server_name,
+            status.as_u16(),
+            error_body
+        ));
+    }
+
+    Ok("ok".to_string())
+}
+
+/// Shutdown a WebLogic server gracefully via serverLifeCycleRuntimes shutdown operation.
+#[command]
+pub async fn shutdown_server(
+    host: String,
+    user: String,
+    password: String,
+    server_name: String,
+) -> CommandResult<String> {
+    let path = format!(
+        "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes/{}/shutdown",
+        server_name
+    );
+
+    let response = weblogic_post_with_headers(
+        &host,
+        &user,
+        &password,
+        &path,
+        Some(serde_json::json!({
+            "timeout": 30,
+            "ignoreSessions": true
+        })),
+        Some(vec![("Prefer", "respond-async")]),
+    )
+    .await?;
+
+    let status = response.status();
+    if !status.is_success() {
+        if status == reqwest::StatusCode::UNAUTHORIZED {
+            return Err("Invalid credentials".to_string());
+        }
+        let error_body = response.text().await.unwrap_or_default();
+        return Err(format!(
+            "Failed to shutdown server {}: HTTP {} - {}",
+            server_name,
+            status.as_u16(),
+            error_body
+        ));
+    }
+
+    Ok("ok".to_string())
+}
+
+/// Force shutdown a WebLogic server immediately via serverLifeCycleRuntimes forceShutdown operation.
+#[command]
+pub async fn force_shutdown_server(
+    host: String,
+    user: String,
+    password: String,
+    server_name: String,
+) -> CommandResult<String> {
+    let path = format!(
+        "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes/{}/forceShutdown",
+        server_name
+    );
+
+    let response = weblogic_post_with_headers(
+        &host,
+        &user,
+        &password,
+        &path,
+        Some(serde_json::json!({})),
+        Some(vec![("Prefer", "respond-async")]),
+    )
+    .await?;
+
+    let status = response.status();
+    if !status.is_success() {
+        if status == reqwest::StatusCode::UNAUTHORIZED {
+            return Err("Invalid credentials".to_string());
+        }
+        let error_body = response.text().await.unwrap_or_default();
+        return Err(format!(
+            "Failed to force shutdown server {}: HTTP {} - {}",
+            server_name,
+            status.as_u16(),
+            error_body
+        ));
+    }
+
+    Ok("ok".to_string())
+}
+
 /// Information about a WebLogic messaging bridge.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BridgeInfo {
@@ -386,6 +509,18 @@ async fn weblogic_post(
     path: &str,
     json_body: Option<serde_json::Value>,
 ) -> CommandResult<reqwest::Response> {
+    weblogic_post_with_headers(host, user, password, path, json_body, None).await
+}
+
+/// Make an authenticated POST request to a WebLogic REST endpoint with custom headers.
+async fn weblogic_post_with_headers(
+    host: &str,
+    user: &str,
+    password: &str,
+    path: &str,
+    json_body: Option<serde_json::Value>,
+    extra_headers: Option<Vec<(&str, &str)>>,
+) -> CommandResult<reqwest::Response> {
     let client = reqwest::Client::builder()
         .danger_accept_invalid_certs(true)
         .timeout(std::time::Duration::from_secs(15))
@@ -406,6 +541,12 @@ async fn weblogic_post(
         .header(ACCEPT, "application/json")
         .header("Content-Type", "application/json")
         .header("X-Requested-By", APP_REQUESTED_BY);
+
+    if let Some(headers) = extra_headers {
+        for (key, value) in headers {
+            request = request.header(key, value);
+        }
+    }
 
     if let Some(body) = json_body {
         request = request.json(&body);
