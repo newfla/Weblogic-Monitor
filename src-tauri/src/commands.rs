@@ -200,7 +200,15 @@ pub async fn start_server(
         server_name
     );
 
-    let response = weblogic_post(&host, &user, &password, &path, None).await?;
+    let response = weblogic_post_with_headers(
+        &host,
+        &user,
+        &password,
+        &path,
+        Some(serde_json::json!({})),
+        Some(vec![("Prefer", "respond-async")]),
+    )
+    .await?;
 
     let status = response.status();
     if !status.is_success() {
