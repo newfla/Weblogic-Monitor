@@ -2,12 +2,19 @@
 
 A cross-platform desktop application for monitoring Oracle WebLogic Server JMS resources (queues, bridges, messages) built with **Tauri 2**, **Rust**, and **React**.
 
+**Current version: 0.1.1** (v9)
+
 ## Features
 
 ### Server Management
 - **Multi-server support**: Add, edit, and remove WebLogic server connections
 - **Secure authentication**: Username/password stored per server (Base64 encoded)
 - **Connection testing**: Verify server reachability before saving
+- **Server Lifecycle Management (v9)**: Start, Shutdown, and Force Shutdown servers
+- **Bulk operations (v9)**: Select multiple servers via checkboxes, execute actions in parallel
+- **Confirmation dialogs (v9)**: Safety prompts for destructive actions (shutdown/force shutdown)
+- **Toast notifications (v9)**: Success/warning toasts with per-server results
+- **Auto-refresh (v9)**: Server list updates automatically after operations
 
 ### JMS Queue Monitoring
 - **Real-time queue listing**: Fetch all JMS queues from configured servers
@@ -150,7 +157,7 @@ The repository includes CI/CD workflows for automated releases:
 
 To create a release:
 ```bash
-git tag v0.1.0 && git push origin v0.1.0
+git tag v0.1.1 && git push origin v0.1.1
 ```
 
 Artifacts are uploaded as GitHub Release assets (retention: 90 days).
@@ -202,9 +209,9 @@ weblogic-monitor/
 │   ├── src/
 │   │   ├── main.rs            # Entry point, Tauri setup
 │   │   ├── lib.rs             # Module declarations
-│   │   └── commands.rs        # Tauri commands (login, queues, bridges, move)
+│   │   └── commands.rs        # Tauri commands (login, queues, bridges, move, server lifecycle)
 │   └── tests/
-│       └── commands_test.rs   # 12 integration tests
+│       └── commands_test.rs   # 21 integration tests
 ├── web/                       # React frontend
 │   ├── package.json
 │   ├── vite.config.js
@@ -223,8 +230,8 @@ weblogic-monitor/
 │       └── i18n/
 │           ├── index.js       # i18n configuration
 │           └── locales/
-│               ├── en.json    # English translations (87 keys)
-│               └── it.json    # Italian translations (87 keys)
+│               ├── en.json    # English translations (100+ keys)
+│               └── it.json    # Italian translations (100+ keys)
 └── docs/
     └── superpowers/           # Internal planning docs
 ```
@@ -234,7 +241,7 @@ weblogic-monitor/
 ## Testing
 
 ```bash
-# Run all Rust tests (12 integration tests)
+# Run all Rust tests (21 integration tests)
 cd src-tauri && cargo test
 
 # Lint
@@ -256,6 +263,29 @@ All checks must pass before merging to `main`.
 1. Add keys to `web/src/i18n/locales/en.json`
 2. Add corresponding translations to `web/src/i18n/locales/it.json`
 3. Use `t('key')` in components (via `useTranslation` hook)
+
+---
+
+## v9 Changelog (0.1.1)
+
+### Added
+- **Server Lifecycle Management**: Start, Shutdown, Force Shutdown via WebLogic REST API
+- **Bulk server operations**: Checkbox selection (select-all + individual), parallel execution
+- **Confirmation modals**: Safety prompts with force shutdown warning
+- **Toast notifications**: Success/warning toasts with per-server results
+- **Auto-refresh**: Server list updates after lifecycle operations
+- **New server states**: FORCE_SHUTTING_DOWN, FAILED_NOT_RESTARTABLE, SHUTTING_DOWN, INACTIVE
+- **Updated visuals**: PieChart colors and badges for all new states
+- **Bridge ACTIVE badge**: Green badge (same as RUNNING)
+
+### Changed
+- **Modal overlay**: Fixed to cover full viewport (`position: fixed`)
+- **i18n interpolation**: Fixed placeholder syntax (`{{count}}`)
+- **shutdown/forceShutdown API**: Added `Prefer: respond-async` header + body params
+- **Version bump**: 0.1.0 → 0.1.1
+
+### Testing
+- 9 new integration tests for lifecycle commands (21 total)
 
 ---
 
