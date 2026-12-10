@@ -523,7 +523,8 @@ table tr:hover {
   letter-spacing: 0.05em;
 }
 
-.badge-running {
+.badge-running,
+.badge-active {
   background: #dcfce7;
   color: #166534;
 }
