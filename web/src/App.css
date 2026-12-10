@@ -528,10 +528,14 @@ table tr:hover {
   color: #166534;
 }
 
-.badge-shutdown,
-.badge-force_shutting_down {
+.badge-shutdown {
   background: #fee2e2;
   color: #991b1b;
+}
+
+.badge-force_shutting_down {
+  background: #fef3c7;
+  color: #92400e;
 }
 
 .badge-failed_not_restartable {
