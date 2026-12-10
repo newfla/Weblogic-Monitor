@@ -33,6 +33,14 @@ export default function ServerList({ host, user, password }) {
     }
   }
 
+  const sortedServers = [...servers].sort((a, b) => {
+    const va = sortField === 'name' ? a.name : a.state
+    const vb = sortField === 'name' ? b.name : b.state
+    if (va < vb) return sortAsc ? -1 : 1
+    if (va > vb) return sortAsc ? 1 : -1
+    return 0
+  })
+
   const handleSelectAll = (checked) => {
     setSelectAll(checked)
     if (checked) {
@@ -94,7 +102,7 @@ export default function ServerList({ host, user, password }) {
     const results = await Promise.all(
       serverNames.map(async (name) => {
         try {
-          await invoke(command, { host, user, password, server_name: name })
+          await invoke(command, { host, user, password, serverName: name })
           return { name, success: true }
         } catch (err) {
           return { name, success: false, error: String(err) }
@@ -119,14 +127,6 @@ export default function ServerList({ host, user, password }) {
     setSelectedServers(new Set())
     setPendingAction(null)
   }
-
-  const sortedServers = [...servers].sort((a, b) => {
-    const va = sortField === 'name' ? a.name : a.state
-    const vb = sortField === 'name' ? b.name : b.state
-    if (va < vb) return sortAsc ? -1 : 1
-    if (va > vb) return sortAsc ? 1 : -1
-    return 0
-  })
 
   const now = new Date().toLocaleString()
 
@@ -203,22 +203,20 @@ export default function ServerList({ host, user, password }) {
           </tbody>
         </table>
 
-        {selectedServers.size > 0 && (
-          <div className="bulk-actions">
-            <span className="selected-count">{t('servers.selectedCount', { count: selectedServers.size })}</span>
-            <div className="bulk-buttons">
-              <button className="bulk-btn" onClick={() => handleBulkAction('start')} disabled={allRunning}>
-                {t('servers.actionStart')}
-              </button>
-              <button className="bulk-btn danger" onClick={() => handleBulkAction('shutdown')} disabled={allShutdown}>
-                {t('servers.actionShutdown')}
-              </button>
-              <button className="bulk-btn danger" onClick={() => handleBulkAction('forceShutdown')}>
-                {t('servers.actionForceShutdown')}
-              </button>
-            </div>
+        <div className="bulk-actions">
+          <span className="selected-count">{t('servers.selectedCount', { count: selectedServers.size })}</span>
+          <div className="bulk-buttons">
+            <button className="bulk-btn" onClick={() => handleBulkAction('start')} disabled={allRunning || selectedServers.size === 0}>
+              {t('servers.actionStart')}
+            </button>
+            <button className="bulk-btn danger" onClick={() => handleBulkAction('shutdown')} disabled={allShutdown || selectedServers.size === 0}>
+              {t('servers.actionShutdown')}
+            </button>
+            <button className="bulk-btn danger" onClick={() => handleBulkAction('forceShutdown')} disabled={selectedServers.size === 0}>
+              {t('servers.actionForceShutdown')}
+            </button>
           </div>
-        )}
+        </div>
           </>
       )}
 
