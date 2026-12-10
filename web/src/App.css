@@ -528,7 +528,8 @@ table tr:hover {
   color: #166534;
 }
 
-.badge-shutdown {
+.badge-shutdown,
+.badge-force_shutting_down {
   background: #fee2e2;
   color: #991b1b;
 }

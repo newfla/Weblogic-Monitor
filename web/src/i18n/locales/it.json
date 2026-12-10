@@ -90,6 +90,7 @@
     "ACTIVE": "Attivo",
     "EMPTY": "Vuoto",
     "SHUTDOWN": "Arrestato",
+    "FORCE_SHUTTING_DOWN": "Arresto forzato",
     "STARTING": "Avvio",
     "STOPPING": "Arresto",
     "WITH_MESSAGES": "Con messaggi",
