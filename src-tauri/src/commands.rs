@@ -288,10 +288,7 @@ pub async fn force_shutdown_server(
         &user,
         &password,
         &path,
-        Some(serde_json::json!({
-            "timeout": 30,
-            "ignoreSessions": true
-        })),
+        Some(serde_json::json!({})),
         Some(vec![("Prefer", "respond-async")]),
     )
     .await?;
