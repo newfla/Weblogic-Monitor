@@ -103,6 +103,7 @@
     "EMPTY": "Vuoto",
     "SHUTDOWN": "Arrestato",
     "FORCE_SHUTTING_DOWN": "Arresto forzato",
+    "FAILED_NOT_RESTARTABLE": "Fallito non riavviabile",
     "STARTING": "Avvio",
     "STOPPING": "Arresto",
     "WITH_MESSAGES": "Con messaggi",

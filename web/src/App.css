@@ -534,6 +534,11 @@ table tr:hover {
   color: #991b1b;
 }
 
+.badge-failed_not_restartable {
+  background: #1a1a1a;
+  color: #ffffff;
+}
+
 .badge-unknown,
 .badge-other {
   background: #e5e7eb;

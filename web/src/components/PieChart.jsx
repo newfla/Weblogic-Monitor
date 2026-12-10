@@ -36,6 +36,7 @@ export default function PieChart({ servers, label = 'server', title = 'Server St
     VUOTA: '#10b981',
     SHUTDOWN: '#ef4444',
     FORCE_SHUTTING_DOWN: '#ef4444',
+    FAILED_NOT_RESTARTABLE: '#1a1a1a',
     STARTING: '#f59e0b',
     STOPPING: '#f59e0b',
     CON_MESSAGGI: '#f59e0b',
