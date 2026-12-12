@@ -141,10 +141,13 @@ export default function Settings() {
     try {
       await invoke('reset_settings_user')
       await i18n.changeLanguage('en')
-      setSettings(defaultSettings)
+      // Reload settings from backend after reset to ensure consistency
+      const userSettings = await invoke('get_settings_user')
+      setSettings(userSettings)
     } catch (err) {
       console.error('Failed to reset settings:', err)
       alert(t('common.error') + ': ' + err)
+      setSettings(defaultSettings) // Fallback to defaults on error
     } finally {
       setIsResetting(false)
     }

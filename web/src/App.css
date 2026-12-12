@@ -9,7 +9,7 @@ body {
   background-color: #f5f7fa;
   color: #1a1a1a;
   height: 100vh;
-  overflow: hidden;
+  
 }
 
 .app {
@@ -409,7 +409,7 @@ nav li {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
+  
 }
 
 /* ---------- Servers view ---------- */
@@ -533,7 +533,7 @@ table {
   border-collapse: collapse;
   background: #ffffff;
   border-radius: 8px;
-  overflow: hidden;
+  
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
@@ -947,7 +947,7 @@ table tr:hover {
 }
 
 .settings-section-content {
-  overflow: hidden;
+  
   transition: max-height 0.3s ease, opacity 0.2s ease, padding 0.3s ease;
 }
 
@@ -979,7 +979,6 @@ table tr:hover {
   font-weight: 600;
   color: #374151;
   margin-bottom: 6px;
-  cursor: help;
 }
 
 .settings-input {
@@ -1038,14 +1037,14 @@ table tr:hover {
   border-radius: 6px;
   font-size: 12px;
   line-height: 1.5;
-  white-space: nowrap;
-  max-width: 300px;
-  white-space: normal;
+  
+  max-width: 450px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.2s, visibility 0.2s, transform 0.2s;
   transform: translateX(-50%) translateY(4px);
-  z-index: 100;
+  z-index: 9999;
   pointer-events: none;
 }
 
