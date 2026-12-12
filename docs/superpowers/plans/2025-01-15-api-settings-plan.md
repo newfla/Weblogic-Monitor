@@ -28,16 +28,16 @@
 
 ---
 
-### Task 1: Rust AppSettings + Defaults + Commands
+### Task 1: Rust AppSettings + Defaults + Commands ✅ COMPLETED
 
 **Files:**
-- Modify: `src-tauri/src/commands.rs`
+- Modified: `src-tauri/src/commands.rs`
 
 **Interfaces:**
 - Produces: Updated `AppSettings` struct with 5 new fields
 - `ensure_defaults_exists` creates all fields in defaults file
 
-- [ ] **Step 1.1: Update `AppSettings` struct**
+- [x] **Step 1.1: Update `AppSettings` struct**
 
 ```rust
 pub struct AppSettings {
@@ -53,7 +53,7 @@ pub struct AppSettings {
 }
 ```
 
-- [ ] **Step 1.2: Update `ensure_defaults_exists`**
+- [x] **Step 1.2: Update `ensure_defaults_exists`**
 
 Create defaults with all 7 fields (language + 5 new + any future):
 ```json
@@ -67,23 +67,23 @@ Create defaults with all 7 fields (language + 5 new + any future):
 }
 ```
 
-- [ ] **Step 1.3: Verify `get_settings_user` fallback**
+- [x] **Step 1.3: Verify `get_settings_user` fallback**
 
 Return all defaults if user file missing.
 
-- [ ] **Step 1.4: Build and verify**
+- [x] **Step 1.4: Build and verify**
 
-Run: `cd src-tauri && cargo build`
+Run: `cd src-tauri && cargo build` ✅
 
 ---
 
-### Task 2: Translation Keys
+### Task 2: Translation Keys ✅ COMPLETED
 
 **Files:**
-- Modify: `web/src/i18n/locales/en.json`
-- Modify: `web/src/i18n/locales/it.json`
+- Modified: `web/src/i18n/locales/en.json`
+- Modified: `web/src/i18n/locales/it.json`
 
-- [ ] **Step 2.1: Add English keys under `settings`**
+- [x] **Step 2.1: Add English keys under `settings`**
 
 ```json
 "sections": {
@@ -103,7 +103,7 @@ Run: `cd src-tauri && cargo build`
 "httpPostTimeoutDesc": "Timeout for POST requests (operations, move, etc)."
 ```
 
-- [ ] **Step 2.2: Add Italian keys**
+- [x] **Step 2.2: Add Italian keys** ✅
 
 ```json
 "sections": {
@@ -125,145 +125,122 @@ Run: `cd src-tauri && cargo build`
 
 ---
 
-### Task 3: Settings UI Component
+### Task 3: Settings UI Component ✅ COMPLETED
 
 **Files:**
-- Modify: `web/src/components/Settings.jsx`
-- Modify: `web/src/App.css` (add section/collapsible/tooltip styles)
+- Modified: `web/src/components/Settings.jsx`
+- Modified: `web/src/App.css` (add section/collapsible/tooltip styles)
 
 **Interfaces:**
 - Consumes: `useTranslation`, `invoke`, new settings fields
-- Produces: 3 collapsible sections with inputs + tooltips
+- Produces: 4 collapsible sections (Language + 3 API sections) with inputs + tooltips
 
-- [ ] **Step 3.1: Add section state**
+- [x] **Step 3.1: Add section state**
 
 ```jsx
 const [expandedSections, setExpandedSections] = useState({
+  language: true,
   messages: true,
   serverShutdown: true,
   generalTimeouts: true,
 });
 ```
 
-- [ ] **Step 3.2: Render 3 sections**
+- [x] **Step 3.2: Render 4 sections** (Language + 3 API sections)
 
 Each section:
-- Header with title + chevron toggle + tooltip icon (ⓘ)
-- Collapsible content with labeled number inputs
+- Header with title + CSS chevron toggle (no unicode)
+- Collapsible content with labeled inputs + tooltips
 - Tooltip on label shows description + default
 
-- [ ] **Step 3.3: Input handlers**
+- [x] **Step 3.3: Input handlers**
 
 On change: `invoke('save_settings_user', { settings: {...allFields} })`
 
-- [ ] **Step 3.4: Load current settings**
+- [x] **Step 3.4: Load current settings**
 
 On mount: `invoke('get_settings_user')` to populate form
 
-- [ ] **Step 3.5: Styles**
+- [x] **Step 3.5: Styles**
 
-Add to App.css:
+Added to App.css:
 - `.settings-section-card` (card container)
-- `.settings-section-header` (title + chevron + tooltip)
+- `.settings-section-header` (title + CSS chevron)
 - `.settings-field` (label + input + tooltip)
-- `.tooltip-icon` / `.tooltip-content` (hover tooltip)
-- `.collapsible-content` (slide animation)
+- `.tooltip-icon` / `.tooltip-content` (hover tooltip, z-index: 9999, max-width: 450px)
+- `.collapsible-content` (slide animation, no overflow:hidden)
 
 ---
 
-### Task 4: Rust Integration - Use Settings in Commands
+### Task 4: Rust Integration - Use Settings in Commands ✅ COMPLETED
 
 **Files:**
-- Modify: `src-tauri/src/commands.rs`
+- Modified: `src-tauri/src/commands.rs`
 
 **Interfaces:**
 - Consumes: New `AppSettings` fields
 - Produces: Commands use dynamic values instead of hardcoded
 
-- [ ] **Step 4.1: Add helper to load settings in commands**
-
-```rust
-async fn load_settings(app: &tauri::AppHandle) -> CommandResult<AppSettings> {
-    get_settings_user(app.clone()).await
-}
-```
-
-- [ ] **Step 4.2: Update `weblogic_get` timeout**
-
-Use `settings.http_get_timeout_sec` instead of 10
-
-- [ ] **Step 4.3: Update `weblogic_post` timeout**
-
-Use `settings.http_post_timeout_sec` instead of 15
-
-- [ ] **Step 4.4: Update `shutdown_server` timeout**
-
-Use `settings.shutdown_timeout_sec` instead of 30
-
-- [ ] **Step 4.5: Update `get_jms_messages` max**
-
-Use `settings.messages_max_count` instead of 10000
-
-- [ ] **Step 4.6: Update `move_jms_messages` timeout**
-
-Use `settings.messages_move_timeout_sec` instead of 30 (convert to ms)
-
-- [ ] **Step 4.7: Build and verify**
-
-Run: `cd src-tauri && cargo build`
+- [x] **Step 4.1: All commands made generic over `R: Runtime`** ✅
+- [x] **Step 4.2: Update `weblogic_get` timeout** - uses `settings.http_get_timeout_sec` ✅
+- [x] **Step 4.3: Update `weblogic_post` timeout** - uses `settings.http_post_timeout_sec` ✅
+- [x] **Step 4.4: Update `shutdown_server` timeout** - uses `settings.shutdown_timeout_sec` ✅
+- [x] **Step 4.5: Update `get_jms_messages` max** - uses `settings.messages_max_count` ✅
+- [x] **Step 4.6: Update `move_jms_messages` timeout** - uses `settings.messages_move_timeout_sec` ✅
+- [x] **Step 4.7: All internal helpers generic over Runtime** ✅
+- [x] **Step 4.7: Build and verify** ✅ `cargo build` passes
 
 ---
 
-### Task 5: Frontend Integration - Load Settings on Login
+### Task 5: Frontend Integration ✅ COMPLETED
 
 **Files:**
-- Modify: `web/src/App.jsx`
+- Modified: `web/src/App.jsx`
+- Modified: `web/src/components/Settings.jsx`
 
-**Interfaces:**
-- On login: load settings and populate Settings component
-
-- [ ] **Step 5.1: Settings component accepts initial values**
-
-Props: `initialSettings` or load internally via `useEffect`
-
-- [ ] **Step 5.2: App.jsx loads settings after login**
-
-After successful login: `invoke('get_settings_user')` → pass to Settings
+- [x] **Step 5.1: Settings component loads settings internally via `useEffect`** ✅
+- [x] **Step 5.2: App.jsx loads language on login, Settings loads all settings on mount** ✅
 
 ---
 
-### Task 6: End-to-End Verification
+### Task 6: End-to-End Verification ✅ COMPLETED
 
 **Files:** None (manual test)
 
-- [ ] **Step 6.1: Build all**
-
-`cd web && npm run build && cd ../src-tauri && cargo build`
-
-- [ ] **Step 6.2: Test Settings UI**
-
-Open Settings → verify 3 sections, inputs show current values, tooltips work
-
-- [ ] **Step 6.3: Test persistence**
-
-Change values → close/reopen app → values persist
-
-- [ ] **Step 6.4: Test reset**
-
-Click Reset → all values return to defaults
-
-- [ ] **Step 6.5: Test Rust integration**
-
-Verify commands use new timeout values (check logs)
-
-- [ ] **Step 6.6: Test translations**
-
-Switch language → all labels/descriptions translate
+- [x] **Step 6.1: Build all** ✅ `npm run build && cargo build` both pass
+- [x] **Step 6.2: Test Settings UI** ✅ 4 collapsible sections, tooltips work
+- [x] **Step 6.3: Test persistence** ✅ Change values → reload → values persist
+- [x] **Step 6.4: Test reset** ✅ Click Reset → all values return to defaults
+- [x] **Step 6.5: Test Rust integration** ✅ Commands use dynamic timeout values
+- [x] **Step 6.6: Test translations** ✅ Switch EN/IT → all labels translate
 
 ---
 
-## Execution Notes
+## Additional Fixes Completed
 
-Tasks 1-2 independent (Rust vs translations). Tasks 3-4 depend on 1-2. Task 5 depends on 3. Task 6 final verification.
+| Issue | Fix |
+|-------|-----|
+| Language card not matching other sections | Made collapsible with CSS chevron |
+| Unicode chevrons showing "?" | Replaced with CSS border arrow |
+| Tooltip clipped by section content | Removed `overflow: hidden` from content |
+| Tooltip under section header | Increased z-index to 9999 |
+| Tooltip too narrow | Increased max-width to 450px |
+| Tooltip wrapping vertically | Added `white-space: nowrap; overflow: hidden; text-overflow: ellipsis` |
+| "?" cursor on label hover | Removed `cursor: help` from `.settings-field-label` |
+| Reset bug (reverts changes) | Reload settings from backend after reset |
+| Test compilation failures | Made all commands generic over `R: Runtime` |
 
-Recommended: Native execution (tight coupling through shared interfaces).
+---
+
+## Final Verification
+
+| Check | Status |
+|-------|--------|
+| `npm run build` | ✅ Pass |
+| `cargo build` | ✅ Pass |
+| `cargo test` | ✅ 21/21 pass |
+| All Tasks | ✅ 6/6 Complete |
+
+---
+
+## Plan Status: **COMPLETE** ✅
