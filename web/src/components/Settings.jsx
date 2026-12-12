@@ -195,8 +195,8 @@ export default function Settings() {
         </button>
       </div>
 
-      <div className="settings-card">
-        {/* Language Section */}
+      {/* Language Card */}
+      <div className="settings-section-card">
         <div className="settings-section">
           <label className="settings-label" htmlFor="language-select">
             {t('settings.language')}
@@ -214,68 +214,68 @@ export default function Settings() {
             ))}
           </select>
         </div>
-
-        {/* API Settings Sections */}
-        {sections.map((section) => (
-          <div key={section.id} className="settings-section-card">
-            <div
-              className="settings-section-header"
-              onClick={() => toggleSection(section.id)}
-            >
-              <h3 className="settings-section-title">{t(section.titleKey)}</h3>
-              <span className="settings-section-chevron">
-                {expandedSections[section.id] ? '▼' : '▶'}
-              </span>
-            </div>
-            <div
-              className={`settings-section-content ${expandedSections[section.id] ? 'expanded' : 'collapsed'}`}
-            >
-              {section.fields.map((field) => (
-                <div key={field.key} className="settings-field">
-                  <label className="settings-field-label" htmlFor={field.key}>
-                    {t(field.labelKey)}
-                    <span className="tooltip-wrapper">
-                      <span className="tooltip-icon">ⓘ</span>
-                      <span className="tooltip-content">
-                        {t(field.descKey)} <br />
-                        <strong>{t('common.default')}: {field.defaultValue}</strong>
-                      </span>
-                    </span>
-                  </label>
-                  <input
-                    type={field.type}
-                    id={field.key}
-                    className="settings-input"
-                    value={settings[field.key] ?? field.defaultValue}
-                    onChange={(e) => handleSettingChange(field.key, e.target.value)}
-                    min={field.min}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-
-        {/* Reset Modal */}
-        {showResetModal && (
-          <div className="modal-overlay" onClick={handleResetCancel}>
-            <div className="modal" onClick={(e) => e.stopPropagation()}>
-              <div className="modal-header">
-                <h3>{t('settings.reset')}</h3>
-              </div>
-              <p>{t('settings.resetConfirm')}</p>
-              <div className="modal-footer">
-                <button className="refresh-btn" onClick={handleResetCancel}>
-                  {t('common.cancel')}
-                </button>
-                <button className="refresh-btn primary" onClick={handleResetConfirm} disabled={isResetting}>
-                  {isResetting ? t('common.loading') : t('settings.reset')}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* API Settings Sections */}
+      {sections.map((section) => (
+        <div key={section.id} className="settings-section-card">
+          <div
+            className="settings-section-header"
+            onClick={() => toggleSection(section.id)}
+          >
+            <h3 className="settings-section-title">{t(section.titleKey)}</h3>
+            <span className="settings-section-chevron">
+              {expandedSections[section.id] ? '▼' : '▶'}
+            </span>
+          </div>
+          <div
+            className={`settings-section-content ${expandedSections[section.id] ? 'expanded' : 'collapsed'}`}
+          >
+            {section.fields.map((field) => (
+              <div key={field.key} className="settings-field">
+                <label className="settings-field-label" htmlFor={field.key}>
+                  {t(field.labelKey)}
+                  <span className="tooltip-wrapper">
+                    <span className="tooltip-icon">ⓘ</span>
+                    <span className="tooltip-content">
+                      {t(field.descKey)} <br />
+                      <strong>{t('common.default')}: {field.defaultValue}</strong>
+                    </span>
+                  </span>
+                </label>
+                <input
+                  type={field.type}
+                  id={field.key}
+                  className="settings-input"
+                  value={settings[field.key] ?? field.defaultValue}
+                  onChange={(e) => handleSettingChange(field.key, e.target.value)}
+                  min={field.min}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {/* Reset Modal */}
+      {showResetModal && (
+        <div className="modal-overlay" onClick={handleResetCancel}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>{t('settings.reset')}</h3>
+            </div>
+            <p>{t('settings.resetConfirm')}</p>
+            <div className="modal-footer">
+              <button className="refresh-btn" onClick={handleResetCancel}>
+                {t('common.cancel')}
+              </button>
+              <button className="refresh-btn primary" onClick={handleResetConfirm} disabled={isResetting}>
+                {isResetting ? t('common.loading') : t('settings.reset')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -10,7 +10,7 @@ use weblogic_monitor::commands::{
 
 // Helper to create a mock app handle for testing
 fn test_app() -> tauri::AppHandle<tauri::test::MockRuntime> {
-    tauri::test::mock_app().handle().clone()
+    mock_app().handle().clone()
 }
 
 // Tests for commands that have explicit input validation
