@@ -910,7 +910,6 @@ table tr:hover {
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   margin-bottom: 16px;
-  overflow: hidden;
 }
 
 .settings-section-header {
@@ -948,7 +947,7 @@ table tr:hover {
 }
 
 .settings-section-content.expanded {
-  max-height: 500px;
+  max-height: 1000px;
   opacity: 1;
   padding: 20px;
 }
