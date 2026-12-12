@@ -1,7 +1,7 @@
 [package]
 name = "weblogic-monitor"
 version = "0.1.1"
-description = "WebLogic JMS Monitor - v1 server status"
+description = "WebLogic Monitor"
 edition = "2021"
 
 [dependencies]

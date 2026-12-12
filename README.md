@@ -1,4 +1,4 @@
-# WebLogic JMS Monitor
+# WebLogic Monitor
 
 A cross-platform desktop application for monitoring Oracle WebLogic Server JMS resources (queues, bridges, messages) built with **Tauri 2**, **Rust**, and **React**.
 
