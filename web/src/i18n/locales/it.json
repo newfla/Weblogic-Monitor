@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "WebLogic JMS Monitor"
+    "title": "WebLogic Monitor"
   },
   "login": {
     "title": "Accesso",
@@ -95,7 +95,9 @@
     "loading": "Caricamento...",
     "error": "Errore",
     "retry": "Riprova",
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "cancel": "Annulla",
+    "default": "Predefinito"
   },
   "states": {
     "RUNNING": "In esecuzione",
@@ -112,5 +114,26 @@
     "UNKNOWN": "Sconosciuto",
     "VUOTA": "Vuota",
     "CON_MESSAGGI": "Con messaggi"
+  },
+  "settings": {
+    "title": "Impostazioni",
+    "language": "Lingua",
+    "reset": "Ripristina predefiniti",
+    "resetConfirm": "Ripristinare tutte le impostazioni ai valori predefiniti?",
+    "sections": {
+      "messages": "Messaggi",
+      "serverShutdown": "Spegnimento Server",
+      "generalTimeouts": "Timeout Generali"
+    },
+    "messagesMaxCount": "Max Messaggi per Recupero",
+    "messagesMaxCountDesc": "Massimo messaggi restituiti da getJMSMessages.",
+    "messagesMoveTimeout": "Timeout Spostamento Messaggi (sec)",
+    "messagesMoveTimeoutDesc": "Timeout per operazione moveMessages.",
+    "shutdownTimeout": "Timeout Spegnimento Graceful (sec)",
+    "shutdownTimeoutDesc": "Secondi di attesa per spegnimento graceful.",
+    "httpGetTimeout": "Timeout HTTP GET (sec)",
+    "httpGetTimeoutDesc": "Timeout per richieste GET (login, liste, ecc).",
+    "httpPostTimeout": "Timeout HTTP POST (sec)",
+    "httpPostTimeoutDesc": "Timeout per richieste POST (operazioni, spostamento, ecc)."
   }
 }

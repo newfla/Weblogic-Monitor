@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar'
 import ServerList from './components/ServerList'
 import BridgeList from './components/BridgeList'
 import JmsQueuesView from './components/JmsQueuesView'
+import Settings from './components/Settings'
 import { useTranslation } from '@/i18n/useTranslation'
 
 const DEFAULT_SIDEBAR_WIDTH = 260
@@ -13,7 +14,7 @@ const MAX_SIDEBAR_WIDTH = 500
 const COLLAPSED_SIDEBAR_WIDTH = 64
 
 function App() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [currentHost, setCurrentHost] = useState('')
   const [currentUser, setCurrentUser] = useState('')
@@ -30,6 +31,15 @@ function App() {
         setCurrentUser(user)
         setCurrentPassword(password)
         setIsLoggedIn(true)
+        // Load user settings and apply language
+        try {
+          const settings = await invoke('get_settings_user')
+          if (settings.language && settings.language !== i18n.language) {
+            await i18n.changeLanguage(settings.language)
+          }
+        } catch (err) {
+          console.warn('Failed to load user settings:', err)
+        }
       } else {
         alert(t('login.error', { error: result }))
       }
@@ -79,6 +89,8 @@ function App() {
         password={currentPassword}
       />
     )
+  } else if (activeView === 'settings') {
+    content = <Settings />
   } else {
     content = (
       <JmsQueuesView
