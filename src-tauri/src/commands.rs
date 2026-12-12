@@ -1,7 +1,7 @@
 use base64::Engine;
 use reqwest::header::{ACCEPT, AUTHORIZATION};
 use serde::{Deserialize, Serialize};
-use tauri::{command, Manager};
+use tauri::{command, Manager, Runtime};
 
 /// Application name sent in the X-Requested-By header required by WebLogic.
 const APP_REQUESTED_BY: &str = "WebLogic Monitor";
@@ -26,15 +26,16 @@ fn basic_auth_header(user: &str, password: &str) -> String {
 }
 
 /// Make an authenticated GET request to a WebLogic REST endpoint.
-async fn weblogic_get(
+async fn weblogic_get<R: Runtime>(
     host: &str,
     user: &str,
     password: &str,
     path: &str,
+    timeout_sec: u64,
 ) -> CommandResult<reqwest::Response> {
     let client = reqwest::Client::builder()
         .danger_accept_invalid_certs(true)
-        .timeout(std::time::Duration::from_secs(10))
+        .timeout(std::time::Duration::from_secs(timeout_sec))
         .build()
         .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
 
@@ -69,7 +70,13 @@ async fn weblogic_get(
 /// Test authentication against WebLogic Admin Server.
 /// Tries domainRuntime, then serverRuntime as fallback.
 #[command]
-pub async fn login(host: String, user: String, password: String) -> CommandResult<String> {
+pub async fn login<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    host: String,
+    user: String,
+    password: String,
+) -> CommandResult<String> {
+    let settings = load_settings(&app).await?;
     let endpoints = [
         "/management/weblogic/latest/domainRuntime",
         "/management/weblogic/latest/serverRuntime",
@@ -87,7 +94,7 @@ pub async fn login(host: String, user: String, password: String) -> CommandResul
             path
         );
 
-        match weblogic_get(&host, &user, &password, path).await {
+        match weblogic_get::<R>(&host, &user, &password, path, settings.http_get_timeout_sec as u64).await {
             Ok(response) => {
                 let status = response.status();
                 tracing::info!(
@@ -119,16 +126,19 @@ pub async fn login(host: String, user: String, password: String) -> CommandResul
 
 /// Retrieve the list of servers and their states from WebLogic.
 #[command]
-pub async fn get_servers(
+pub async fn get_servers<R: Runtime>(
+    app: tauri::AppHandle<R>,
     host: String,
     user: String,
     password: String,
 ) -> CommandResult<Vec<ServerInfo>> {
-    let response = weblogic_get(
+    let settings = load_settings(&app).await?;
+    let response = weblogic_get::<R>(
         &host,
         &user,
         &password,
         "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes",
+        settings.http_get_timeout_sec as u64,
     )
     .await?;
 
@@ -189,24 +199,27 @@ pub async fn get_servers(
 
 /// Start a WebLogic server via serverLifeCycleRuntimes start operation.
 #[command]
-pub async fn start_server(
+pub async fn start_server<R: Runtime>(
+    app: tauri::AppHandle<R>,
     host: String,
     user: String,
     password: String,
     server_name: String,
 ) -> CommandResult<String> {
+    let settings = load_settings(&app).await?;
     let path = format!(
         "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes/{}/start",
         server_name
     );
 
-    let response = weblogic_post_with_headers(
+    let response = weblogic_post_with_headers::<R>(
         &host,
         &user,
         &password,
         &path,
         Some(serde_json::json!({})),
         Some(vec![("Prefer", "respond-async")]),
+        settings.http_post_timeout_sec as u64,
     )
     .await?;
 
@@ -229,27 +242,30 @@ pub async fn start_server(
 
 /// Shutdown a WebLogic server gracefully via serverLifeCycleRuntimes shutdown operation.
 #[command]
-pub async fn shutdown_server(
+pub async fn shutdown_server<R: Runtime>(
+    app: tauri::AppHandle<R>,
     host: String,
     user: String,
     password: String,
     server_name: String,
 ) -> CommandResult<String> {
+    let settings = load_settings(&app).await?;
     let path = format!(
         "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes/{}/shutdown",
         server_name
     );
 
-    let response = weblogic_post_with_headers(
+    let response = weblogic_post_with_headers::<R>(
         &host,
         &user,
         &password,
         &path,
         Some(serde_json::json!({
-            "timeout": 30,
+            "timeout": settings.shutdown_timeout_sec,
             "ignoreSessions": true
         })),
         Some(vec![("Prefer", "respond-async")]),
+        settings.http_post_timeout_sec as u64,
     )
     .await?;
 
@@ -272,24 +288,27 @@ pub async fn shutdown_server(
 
 /// Force shutdown a WebLogic server immediately via serverLifeCycleRuntimes forceShutdown operation.
 #[command]
-pub async fn force_shutdown_server(
+pub async fn force_shutdown_server<R: Runtime>(
+    app: tauri::AppHandle<R>,
     host: String,
     user: String,
     password: String,
     server_name: String,
 ) -> CommandResult<String> {
+    let settings = load_settings(&app).await?;
     let path = format!(
         "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes/{}/forceShutdown",
         server_name
     );
 
-    let response = weblogic_post_with_headers(
+    let response = weblogic_post_with_headers::<R>(
         &host,
         &user,
         &password,
         &path,
         Some(serde_json::json!({})),
         Some(vec![("Prefer", "respond-async")]),
+        settings.http_post_timeout_sec as u64,
     )
     .await?;
 
@@ -384,17 +403,20 @@ fn parse_bridges_for_server(
 /// For each server in the domain (retrieved via serverLifeCycleRuntimes),
 /// calls serverRuntimes/<SERVER>/messagingBridgeRuntimes.
 #[command]
-pub async fn get_bridges(
+pub async fn get_bridges<R: Runtime>(
+    app: tauri::AppHandle<R>,
     host: String,
     user: String,
     password: String,
 ) -> CommandResult<Vec<BridgeInfo>> {
+    let settings = load_settings(&app).await?;
     // 1. Retrieve the list of servers from the domain.
-    let servers_response = weblogic_get(
+    let servers_response = weblogic_get::<R>(
         &host,
         &user,
         &password,
         "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes",
+        settings.http_get_timeout_sec as u64,
     )
     .await
     .map_err(|e| format!("Unable to contact WebLogic to get servers: {}", e))?;
@@ -433,7 +455,7 @@ pub async fn get_bridges(
             path
         );
 
-        match weblogic_get(&host, &user, &password, &path).await {
+        match weblogic_get::<R>(&host, &user, &password, &path, settings.http_get_timeout_sec as u64).await {
             Ok(response) => {
                 let status = response.status();
                 if status.is_success() {
@@ -502,28 +524,30 @@ pub struct JmsMessageInfo {
 }
 
 /// Make an authenticated POST request to a WebLogic REST endpoint.
-async fn weblogic_post(
+async fn weblogic_post<R: Runtime>(
     host: &str,
     user: &str,
     password: &str,
     path: &str,
     json_body: Option<serde_json::Value>,
+    timeout_sec: u64,
 ) -> CommandResult<reqwest::Response> {
-    weblogic_post_with_headers(host, user, password, path, json_body, None).await
+    weblogic_post_with_headers::<R>(host, user, password, path, json_body, None, timeout_sec).await
 }
 
 /// Make an authenticated POST request to a WebLogic REST endpoint with custom headers.
-async fn weblogic_post_with_headers(
+async fn weblogic_post_with_headers<R: Runtime>(
     host: &str,
     user: &str,
     password: &str,
     path: &str,
     json_body: Option<serde_json::Value>,
     extra_headers: Option<Vec<(&str, &str)>>,
+    timeout_sec: u64,
 ) -> CommandResult<reqwest::Response> {
     let client = reqwest::Client::builder()
         .danger_accept_invalid_certs(true)
-        .timeout(std::time::Duration::from_secs(15))
+        .timeout(std::time::Duration::from_secs(timeout_sec))
         .build()
         .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
 
@@ -649,17 +673,20 @@ fn parse_jms_queues_from_items(
 /// WebLogic hierarchy:
 ///   domainRuntime.serverRuntimes.<server>.JMSRuntime.JMSServers.<jms_server>.JMSDestinations.<queue>
 #[command]
-pub async fn get_jms_queues(
+pub async fn get_jms_queues<R: Runtime>(
+    app: tauri::AppHandle<R>,
     host: String,
     user: String,
     password: String,
 ) -> CommandResult<Vec<JmsQueueInfo>> {
+    let settings = load_settings(&app).await?;
     // 1. Retrieve server names from the domain.
-    let servers_response = weblogic_get(
+    let servers_response = weblogic_get::<R>(
         &host,
         &user,
         &password,
         "/management/weblogic/latest/domainRuntime/serverLifeCycleRuntimes",
+        settings.http_get_timeout_sec as u64,
     )
     .await
     .map_err(|e| format!("Unable to contact WebLogic to get servers: {}", e))?;
@@ -703,7 +730,7 @@ pub async fn get_jms_queues(
         );
 
         let jms_servers_response =
-            match weblogic_get(&host, &user, &password, &jms_servers_path).await {
+            match weblogic_get::<R>(&host, &user, &password, &jms_servers_path, settings.http_get_timeout_sec as u64).await {
                 Ok(r) => r,
                 Err(e) => {
                     errors.push(format!("{}: {} on JMSServers", server_name, e));
@@ -757,7 +784,7 @@ pub async fn get_jms_queues(
                 destinations_url
             );
 
-            match weblogic_get(&host, &user, &password, &destinations_url).await {
+            match weblogic_get::<R>(&host, &user, &password, &destinations_url, settings.http_get_timeout_sec as u64).await {
                 Ok(response) => {
                     let status = response.status();
                     if status.is_success() {
@@ -830,7 +857,8 @@ pub async fn get_jms_queues(
 /// Retrieve the list of unconsumed messages for a specific JMS queue.
 /// Uses the getJMSMessages operation exposed by WebLogic REST.
 #[command]
-pub async fn get_jms_messages(
+pub async fn get_jms_messages<R: Runtime>(
+    app: tauri::AppHandle<R>,
     host: String,
     user: String,
     password: String,
@@ -839,6 +867,7 @@ pub async fn get_jms_messages(
     physical_server: String,
     jms_server: String,
 ) -> CommandResult<Vec<JmsMessageInfo>> {
+    let settings = load_settings(&app).await?;
     // Hierarchical path for getJMSMessages.
     let get_messages_path = format!(
         "/management/weblogic/latest/domainRuntime/serverRuntimes/{}/JMSRuntime/JMSServers/{}/destinations/{}/getJMSMessages",
@@ -847,17 +876,18 @@ pub async fn get_jms_messages(
 
     tracing::info!("[weblogic-monitor] get_jms_messages: {}", get_messages_path);
 
-    let response = weblogic_post(
+    let response = weblogic_post::<R>(
         &host,
         &user,
         &password,
         &get_messages_path,
         Some(serde_json::json!({
             "selector": "",
-            "max": 10000,
+            "max": settings.messages_max_count,
             "sortOn": [],
             "ascending": [true]
         })),
+        settings.http_post_timeout_sec as u64,
     )
     .await?;
 
@@ -902,7 +932,7 @@ pub async fn get_jms_messages(
             .map(|v| serde_json::to_string(v).unwrap_or_else(|_| "{}".to_string()));
 
         // For each message, try to read the body with getJmsTextMessage.
-        let body_result = get_jms_text_message(
+        let body_result = get_jms_text_message::<R>(
             &host,
             &user,
             &password,
@@ -911,6 +941,7 @@ pub async fn get_jms_messages(
             &physical_server,
             &jms_server,
             &jms_message_id,
+            settings.http_post_timeout_sec as u64,
         )
         .await;
 
@@ -937,7 +968,8 @@ pub async fn get_jms_messages(
 /// Uses the moveMessages operation exposed by WebLogic REST.
 #[command]
 #[allow(clippy::too_many_arguments)]
-pub async fn move_jms_messages(
+pub async fn move_jms_messages<R: Runtime>(
+    app: tauri::AppHandle<R>,
     host: String,
     user: String,
     password: String,
@@ -951,6 +983,7 @@ pub async fn move_jms_messages(
     // Messages to move
     message_ids: Vec<String>,
 ) -> CommandResult<String> {
+    let settings = load_settings(&app).await?;
     // Input validation
     if message_ids.is_empty() {
         return Err("At least one message must be selected".to_string());
@@ -974,7 +1007,7 @@ pub async fn move_jms_messages(
         .join(", ");
     let selector = format!("JMSMessageID IN ({})", selector);
 
-    let timeout = 30000; // 30 seconds
+    let timeout = settings.messages_move_timeout_sec * 1000; // convert to milliseconds
 
     tracing::info!(
         "[weblogic-monitor] move_jms_messages: {} -> {} ({} messages)",
@@ -990,7 +1023,7 @@ pub async fn move_jms_messages(
         timeout
     );
 
-    let response = weblogic_post(
+    let response = weblogic_post::<R>(
         &host,
         &user,
         &password,
@@ -1000,6 +1033,7 @@ pub async fn move_jms_messages(
             "destinationID": destination_id,
             "timeout": timeout
         })),
+        settings.http_post_timeout_sec as u64,
     )
     .await?;
 
@@ -1029,7 +1063,7 @@ pub async fn move_jms_messages(
 /// Read the text body of a single JMS message via getJmsTextMessage operation.
 /// server_name is in the format "server/jms_server".
 #[allow(clippy::too_many_arguments)]
-async fn get_jms_text_message(
+async fn get_jms_text_message<R: Runtime>(
     host: &str,
     user: &str,
     password: &str,
@@ -1038,13 +1072,14 @@ async fn get_jms_text_message(
     physical_server: &str,
     jms_server: &str,
     jms_message_id: &str,
+    timeout_sec: u64,
 ) -> CommandResult<String> {
     let path = format!(
         "/management/weblogic/latest/domainRuntime/serverRuntimes/{}/JMSRuntime/JMSServers/{}/destinations/{}/getJMSTextMessage",
         physical_server, jms_server, full_name
     );
 
-    let response = weblogic_post(
+    let response = weblogic_post::<R>(
         host,
         user,
         password,
@@ -1052,6 +1087,7 @@ async fn get_jms_text_message(
         Some(serde_json::json!({
             "messageID": jms_message_id
         })),
+        timeout_sec,
     )
     .await?;
 
@@ -1083,25 +1119,33 @@ async fn get_jms_text_message(
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub language: String,
+    // Messages
+    pub messages_max_count: u32,
+    pub messages_move_timeout_sec: u32,
+    // Server Shutdown
+    pub shutdown_timeout_sec: u32,
+    // General Timeouts
+    pub http_get_timeout_sec: u32,
+    pub http_post_timeout_sec: u32,
 }
 
 /// Get the app local data directory.
-fn settings_dir(app: &tauri::AppHandle) -> CommandResult<std::path::PathBuf> {
+fn settings_dir<R: Runtime>(app: &tauri::AppHandle<R>) -> CommandResult<std::path::PathBuf> {
     app.path().app_local_data_dir().map_err(|e| e.to_string())
 }
 
 /// Get the path to settings_defaults.json.
-fn defaults_path(app: &tauri::AppHandle) -> CommandResult<std::path::PathBuf> {
+fn defaults_path<R: Runtime>(app: &tauri::AppHandle<R>) -> CommandResult<std::path::PathBuf> {
     settings_dir(app).map(|p| p.join("settings_defaults.json"))
 }
 
 /// Get the path to settings_user.json.
-fn user_path(app: &tauri::AppHandle) -> CommandResult<std::path::PathBuf> {
+fn user_path<R: Runtime>(app: &tauri::AppHandle<R>) -> CommandResult<std::path::PathBuf> {
     settings_dir(app).map(|p| p.join("settings_user.json"))
 }
 
 /// Ensure settings_defaults.json exists, creating it with default values if missing.
-async fn ensure_defaults_exists(app: &tauri::AppHandle) -> CommandResult<()> {
+async fn ensure_defaults_exists<R: Runtime>(app: &tauri::AppHandle<R>) -> CommandResult<()> {
     let path = defaults_path(app)?;
     if !path.exists() {
         if let Some(parent) = path.parent() {
@@ -1109,6 +1153,11 @@ async fn ensure_defaults_exists(app: &tauri::AppHandle) -> CommandResult<()> {
         }
         let defaults = AppSettings {
             language: "en".to_string(),
+            messages_max_count: 10000,
+            messages_move_timeout_sec: 30,
+            shutdown_timeout_sec: 30,
+            http_get_timeout_sec: 10,
+            http_post_timeout_sec: 15,
         };
         let json = serde_json::to_string_pretty(&defaults).map_err(|e| format!("Failed to serialize defaults: {}", e))?;
         std::fs::write(&path, json).map_err(|e| format!("Failed to write defaults file: {}", e))?;
@@ -1118,7 +1167,7 @@ async fn ensure_defaults_exists(app: &tauri::AppHandle) -> CommandResult<()> {
 
 /// Get the default settings.
 #[command]
-pub async fn get_settings_defaults(app: tauri::AppHandle) -> CommandResult<AppSettings> {
+pub async fn get_settings_defaults<R: Runtime>(app: tauri::AppHandle<R>) -> CommandResult<AppSettings> {
     ensure_defaults_exists(&app).await?;
     let path = defaults_path(&app)?;
     let content = std::fs::read_to_string(&path).map_err(|e| format!("Failed to read defaults file: {}", e))?;
@@ -1126,13 +1175,18 @@ pub async fn get_settings_defaults(app: tauri::AppHandle) -> CommandResult<AppSe
     Ok(settings)
 }
 
-/// Get the user settings (overrides). Falls back to default language if file missing.
+/// Get the user settings (overrides). Falls back to default values if file missing.
 #[command]
-pub async fn get_settings_user(app: tauri::AppHandle) -> CommandResult<AppSettings> {
+pub async fn get_settings_user<R: Runtime>(app: tauri::AppHandle<R>) -> CommandResult<AppSettings> {
     let path = user_path(&app)?;
     if !path.exists() {
         return Ok(AppSettings {
             language: "en".to_string(),
+            messages_max_count: 10000,
+            messages_move_timeout_sec: 30,
+            shutdown_timeout_sec: 30,
+            http_get_timeout_sec: 10,
+            http_post_timeout_sec: 15,
         });
     }
     let content = std::fs::read_to_string(&path).map_err(|e| format!("Failed to read user settings file: {}", e))?;
@@ -1142,7 +1196,7 @@ pub async fn get_settings_user(app: tauri::AppHandle) -> CommandResult<AppSettin
 
 /// Save user settings overrides.
 #[command]
-pub async fn save_settings_user(app: tauri::AppHandle, settings: AppSettings) -> CommandResult<()> {
+pub async fn save_settings_user<R: Runtime>(app: tauri::AppHandle<R>, settings: AppSettings) -> CommandResult<()> {
     tracing::debug!("[weblogic-monitor] save_settings_user: {:?}", settings);
     let path = user_path(&app)?;
     if let Some(parent) = path.parent() {
@@ -1155,11 +1209,16 @@ pub async fn save_settings_user(app: tauri::AppHandle, settings: AppSettings) ->
 
 /// Reset user settings by deleting the user settings file.
 #[command]
-pub async fn reset_settings_user(app: tauri::AppHandle) -> CommandResult<()> {
+pub async fn reset_settings_user<R: Runtime>(app: tauri::AppHandle<R>) -> CommandResult<()> {
     tracing::debug!("[weblogic-monitor] reset_settings_user");
     let path = user_path(&app)?;
     if path.exists() {
         std::fs::remove_file(&path).map_err(|e| format!("Failed to delete user settings file: {}", e))?;
     }
     Ok(())
+}
+
+/// Load settings from user file or return defaults.
+async fn load_settings<R: Runtime>(app: &tauri::AppHandle<R>) -> CommandResult<AppSettings> {
+    get_settings_user(app.clone()).await
 }

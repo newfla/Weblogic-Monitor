@@ -96,7 +96,8 @@
     "error": "Errore",
     "retry": "Riprova",
     "close": "Chiudi",
-    "cancel": "Annulla"
+    "cancel": "Annulla",
+    "default": "Predefinito"
   },
   "states": {
     "RUNNING": "In esecuzione",
@@ -118,6 +119,21 @@
     "title": "Impostazioni",
     "language": "Lingua",
     "reset": "Ripristina predefiniti",
-    "resetConfirm": "Ripristinare tutte le impostazioni ai valori predefiniti?"
+    "resetConfirm": "Ripristinare tutte le impostazioni ai valori predefiniti?",
+    "sections": {
+      "messages": "Messaggi",
+      "serverShutdown": "Spegnimento Server",
+      "generalTimeouts": "Timeout Generali"
+    },
+    "messagesMaxCount": "Max Messaggi per Recupero",
+    "messagesMaxCountDesc": "Massimo messaggi restituiti da getJMSMessages.",
+    "messagesMoveTimeout": "Timeout Spostamento Messaggi (sec)",
+    "messagesMoveTimeoutDesc": "Timeout per operazione moveMessages.",
+    "shutdownTimeout": "Timeout Spegnimento Graceful (sec)",
+    "shutdownTimeoutDesc": "Secondi di attesa per spegnimento graceful.",
+    "httpGetTimeout": "Timeout HTTP GET (sec)",
+    "httpGetTimeoutDesc": "Timeout per richieste GET (login, liste, ecc).",
+    "httpPostTimeout": "Timeout HTTP POST (sec)",
+    "httpPostTimeoutDesc": "Timeout per richieste POST (operazioni, spostamento, ecc)."
   }
 }
