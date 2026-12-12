@@ -81,6 +81,7 @@ export default function Settings() {
   const [isResetting, setIsResetting] = useState(false)
   const [showResetModal, setShowResetModal] = useState(false)
   const [expandedSections, setExpandedSections] = useState({
+    language: true,
     messages: true,
     serverShutdown: true,
     generalTimeouts: true,
@@ -160,15 +161,6 @@ export default function Settings() {
     }))
   }
 
-  const renderTooltip = (descKey, defaultValue) => (
-    <span className="tooltip-wrapper">
-      <span className="tooltip-icon">ⓘ</span>
-      <span className="tooltip-content">
-        {t(descKey)} <br /> <strong>{t('settings.defaultLabel', { default: 'Default' })}: {defaultValue}</strong>
-      </span>
-    </span>
-  )
-
   if (isLoading) {
     return (
       <div className="settings-view">
@@ -197,22 +189,33 @@ export default function Settings() {
 
       {/* Language Card */}
       <div className="settings-section-card">
-        <div className="settings-section">
-          <label className="settings-label" htmlFor="language-select">
-            {t('settings.language')}
-          </label>
-          <select
-            id="language-select"
-            className="settings-select"
-            value={currentLang.code}
-            onChange={(e) => handleLanguageChange(e.target.value)}
-          >
-            {languages.map((lang) => (
-              <option key={lang.code} value={lang.code}>
-                {lang.flag} {lang.label}
-              </option>
-            ))}
-          </select>
+        <div
+          className="settings-section-header"
+          onClick={() => toggleSection('language')}
+        >
+          <h3 className="settings-section-title">{t('settings.language')}</h3>
+          <span className="settings-section-chevron" />
+        </div>
+        <div
+          className={`settings-section-content ${expandedSections.language ? 'expanded' : 'collapsed'}`}
+        >
+          <div className="settings-field">
+            <label className="settings-field-label" htmlFor="language-select">
+              {t('settings.language')}
+            </label>
+            <select
+              id="language-select"
+              className="settings-input"
+              value={currentLang.code}
+              onChange={(e) => handleLanguageChange(e.target.value)}
+            >
+              {languages.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.flag} {lang.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -224,9 +227,7 @@ export default function Settings() {
             onClick={() => toggleSection(section.id)}
           >
             <h3 className="settings-section-title">{t(section.titleKey)}</h3>
-            <span className="settings-section-chevron">
-              {expandedSections[section.id] ? '▼' : '▶'}
-            </span>
+            <span className="settings-section-chevron" />
           </div>
           <div
             className={`settings-section-content ${expandedSections[section.id] ? 'expanded' : 'collapsed'}`}
