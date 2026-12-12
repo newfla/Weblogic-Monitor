@@ -1,7 +1,7 @@
 use base64::Engine;
 use reqwest::header::{ACCEPT, AUTHORIZATION};
 use serde::{Deserialize, Serialize};
-use tauri::command;
+use tauri::{command, Manager};
 
 /// Application name sent in the X-Requested-By header required by WebLogic.
 const APP_REQUESTED_BY: &str = "WebLogic Monitor";
@@ -1073,4 +1073,93 @@ async fn get_jms_text_message(
         .and_then(|v| v.as_str())
         .map(|s| s.to_string())
         .ok_or_else(|| "getJMSTextMessage did not return a text body".to_string())
+}
+
+// ============================================================================
+// Settings Commands
+// ============================================================================
+
+/// Application settings structure.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppSettings {
+    pub language: String,
+}
+
+/// Get the app local data directory.
+fn settings_dir(app: &tauri::AppHandle) -> CommandResult<std::path::PathBuf> {
+    app.path().app_local_data_dir().map_err(|e| e.to_string())
+}
+
+/// Get the path to settings_defaults.json.
+fn defaults_path(app: &tauri::AppHandle) -> CommandResult<std::path::PathBuf> {
+    settings_dir(app).map(|p| p.join("settings_defaults.json"))
+}
+
+/// Get the path to settings_user.json.
+fn user_path(app: &tauri::AppHandle) -> CommandResult<std::path::PathBuf> {
+    settings_dir(app).map(|p| p.join("settings_user.json"))
+}
+
+/// Ensure settings_defaults.json exists, creating it with default values if missing.
+async fn ensure_defaults_exists(app: &tauri::AppHandle) -> CommandResult<()> {
+    let path = defaults_path(app)?;
+    if !path.exists() {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create settings directory: {}", e))?;
+        }
+        let defaults = AppSettings {
+            language: "en".to_string(),
+        };
+        let json = serde_json::to_string_pretty(&defaults).map_err(|e| format!("Failed to serialize defaults: {}", e))?;
+        std::fs::write(&path, json).map_err(|e| format!("Failed to write defaults file: {}", e))?;
+    }
+    Ok(())
+}
+
+/// Get the default settings.
+#[command]
+pub async fn get_settings_defaults(app: tauri::AppHandle) -> CommandResult<AppSettings> {
+    ensure_defaults_exists(&app).await?;
+    let path = defaults_path(&app)?;
+    let content = std::fs::read_to_string(&path).map_err(|e| format!("Failed to read defaults file: {}", e))?;
+    let settings: AppSettings = serde_json::from_str(&content).map_err(|e| format!("Failed to parse defaults file: {}", e))?;
+    Ok(settings)
+}
+
+/// Get the user settings (overrides). Falls back to default language if file missing.
+#[command]
+pub async fn get_settings_user(app: tauri::AppHandle) -> CommandResult<AppSettings> {
+    let path = user_path(&app)?;
+    if !path.exists() {
+        return Ok(AppSettings {
+            language: "en".to_string(),
+        });
+    }
+    let content = std::fs::read_to_string(&path).map_err(|e| format!("Failed to read user settings file: {}", e))?;
+    let settings: AppSettings = serde_json::from_str(&content).map_err(|e| format!("Failed to parse user settings file: {}", e))?;
+    Ok(settings)
+}
+
+/// Save user settings overrides.
+#[command]
+pub async fn save_settings_user(app: tauri::AppHandle, settings: AppSettings) -> CommandResult<()> {
+    tracing::debug!("[weblogic-monitor] save_settings_user: {:?}", settings);
+    let path = user_path(&app)?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create settings directory: {}", e))?;
+    }
+    let json = serde_json::to_string_pretty(&settings).map_err(|e| format!("Failed to serialize settings: {}", e))?;
+    std::fs::write(&path, json).map_err(|e| format!("Failed to write user settings file: {}", e))?;
+    Ok(())
+}
+
+/// Reset user settings by deleting the user settings file.
+#[command]
+pub async fn reset_settings_user(app: tauri::AppHandle) -> CommandResult<()> {
+    tracing::debug!("[weblogic-monitor] reset_settings_user");
+    let path = user_path(&app)?;
+    if path.exists() {
+        std::fs::remove_file(&path).map_err(|e| format!("Failed to delete user settings file: {}", e))?;
+    }
+    Ok(())
 }

@@ -95,7 +95,8 @@
     "loading": "Caricamento...",
     "error": "Errore",
     "retry": "Riprova",
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "cancel": "Annulla"
   },
   "states": {
     "RUNNING": "In esecuzione",
@@ -112,5 +113,11 @@
     "UNKNOWN": "Sconosciuto",
     "VUOTA": "Vuota",
     "CON_MESSAGGI": "Con messaggi"
+  },
+  "settings": {
+    "title": "Impostazioni",
+    "language": "Lingua",
+    "reset": "Ripristina predefiniti",
+    "resetConfirm": "Ripristinare tutte le impostazioni ai valori predefiniti?"
   }
 }

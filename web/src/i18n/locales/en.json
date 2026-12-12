@@ -95,7 +95,8 @@
     "loading": "Loading...",
     "error": "Error",
     "retry": "Retry",
-    "close": "Close"
+    "close": "Close",
+    "cancel": "Cancel"
   },
   "states": {
     "RUNNING": "Running",
@@ -112,5 +113,11 @@
     "UNKNOWN": "Unknown",
     "VUOTA": "Empty",
     "CON_MESSAGGI": "With Messages"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "reset": "Reset to Default",
+    "resetConfirm": "Reset all settings to default values?"
   }
 }
