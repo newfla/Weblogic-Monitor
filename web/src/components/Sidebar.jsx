@@ -16,20 +16,9 @@ export default function Sidebar({
   activeView,
   onViewChange,
 }) {
-  const { t, i18n, language } = useTranslation()
+  const { t } = useTranslation()
   const [isResizing, setIsResizing] = useState(false)
   const handleRef = useRef(null)
-
-  const languages = [
-    { code: 'en', label: 'English', flag: '🇺🇸' },
-    { code: 'it', label: 'Italiano', flag: '🇮🇹' },
-  ]
-
-  const currentLang = languages.find((l) => l.code === language) || languages[0]
-
-  const handleLanguageChange = () => {
-    i18n.changeLanguage(currentLang.code === 'en' ? 'it' : 'en')
-  }
 
   useEffect(() => {
     if (!isResizing) return
@@ -136,12 +125,11 @@ export default function Sidebar({
         {!collapsed && (
           <div className="sidebar-footer">
             <button
-              className="sidebar-lang-btn"
-              onClick={() => i18n.changeLanguage(language === 'en' ? 'it' : 'en')}
-              title={languages.find(l => l.code !== language)?.label}
+              className="sidebar-settings-btn"
+              onClick={() => onViewChange('settings')}
+              title={t('settings.title')}
             >
-              <span>{languages.find(l => l.code === language)?.flag || '🇺🇸'}</span>
-              <span>{languages.find(l => l.code === language)?.label || 'English'}</span>
+              ⚙️ <span>{t('settings.title')}</span>
             </button>
             <button className="logout-btn" onClick={onLogout}>
               {t('sidebar.logout')}
@@ -149,6 +137,24 @@ export default function Sidebar({
           </div>
         )}
       </div>
+      {collapsed && (
+        <div className="sidebar-footer collapsed-footer">
+          <button
+            className="sidebar-settings-btn collapsed"
+            onClick={() => onViewChange('settings')}
+            aria-label={t('settings.title')}
+          >
+            ⚙️
+          </button>
+          <button
+            className="logout-btn collapsed"
+            onClick={onLogout}
+            aria-label={t('sidebar.logout')}
+          >
+            🚪
+          </button>
+        </div>
+      )}
 
       {/* Resize handle */}
       <div

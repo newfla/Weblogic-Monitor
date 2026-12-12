@@ -57,7 +57,7 @@ web/src/
 ### Translation Keys Structure (en.json)
 ```json
 {
-  "app": { "title": "WebLogic JMS Monitor" },
+  "app": { "title": "WebLogic Monitor" },
   "login": { "title": "Login", "host": "Host", "user": "Username", "password": "Password", "submit": "Login", "error": "Connection error: {{error}}" },
   "sidebar": { "servers": "Servers", "bridges": "Bridges", "queues": "JMS Queues", "logout": "Logout", "user": "User", "host": "Host" },
   "servers": { "title": "Server Status", "refresh": "Refresh", "name": "Name", "state": "State", "port": "Port", "machine": "Machine", "updated": "Updated" },

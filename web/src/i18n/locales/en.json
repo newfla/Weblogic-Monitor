@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "WebLogic JMS Monitor"
+    "title": "WebLogic Monitor"
   },
   "login": {
     "title": "Login",
@@ -95,7 +95,9 @@
     "loading": "Loading...",
     "error": "Error",
     "retry": "Retry",
-    "close": "Close"
+    "close": "Close",
+    "cancel": "Cancel",
+    "default": "Default"
   },
   "states": {
     "RUNNING": "Running",
@@ -112,5 +114,26 @@
     "UNKNOWN": "Unknown",
     "VUOTA": "Empty",
     "CON_MESSAGGI": "With Messages"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "reset": "Reset to Default",
+    "resetConfirm": "Reset all settings to default values?",
+    "sections": {
+      "messages": "Messages",
+      "serverShutdown": "Server Shutdown",
+      "generalTimeouts": "General Timeouts"
+    },
+    "messagesMaxCount": "Max Messages per Fetch",
+    "messagesMaxCountDesc": "Max messages returned by getJMSMessages.",
+    "messagesMoveTimeout": "Move Messages Timeout (sec)",
+    "messagesMoveTimeoutDesc": "Timeout for moveMessages operation.",
+    "shutdownTimeout": "Graceful Shutdown Timeout (sec)",
+    "shutdownTimeoutDesc": "Seconds to wait for graceful shutdown.",
+    "httpGetTimeout": "HTTP GET Timeout (sec)",
+    "httpGetTimeoutDesc": "Timeout for GET requests (login, lists, etc).",
+    "httpPostTimeout": "HTTP POST Timeout (sec)",
+    "httpPostTimeoutDesc": "Timeout for POST requests (operations, move, etc)."
   }
 }
